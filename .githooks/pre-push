@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuse a push that would publish credentials or personal details, checking
+# every commit being pushed: identities, messages and every file they hold.
+exec python3 "$(git rev-parse --show-toplevel)/scripts/guard.py" --push

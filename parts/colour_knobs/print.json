@@ -1,0 +1,55 @@
+{
+ "intent": "quality",
+ "filament": "Bambu PLA Matte @BBL P2S",
+ "colours": {
+  "filaments": {
+   "charcoal": "#2A2A2D",
+   "white": "#F2F2EE",
+   "blue": "#2F6FD0",
+   "yellow": "#F4B400",
+   "red": "#D8413A",
+   "green": "#3FA34D"
+  },
+  "objects": {
+   "knob1_cap": "blue",
+   "knob1_pointer": "white",
+   "knob2_cap": "yellow",
+   "knob2_pointer": "white",
+   "knob3_cap": "red",
+   "knob3_pointer": "white",
+   "knob4_cap": "green",
+   "knob4_pointer": "white"
+  },
+  "plates": {
+   "knob3_body": 2,
+   "knob3_cap": 2,
+   "knob3_pointer": 2,
+   "knob4_body": 2,
+   "knob4_cap": 2,
+   "knob4_pointer": 2
+  },
+  "assemble": {
+   "knob1": [
+    "knob1_body",
+    "knob1_cap",
+    "knob1_pointer"
+   ],
+   "knob2": [
+    "knob2_body",
+    "knob2_cap",
+    "knob2_pointer"
+   ],
+   "knob3": [
+    "knob3_body",
+    "knob3_cap",
+    "knob3_pointer"
+   ],
+   "knob4": [
+    "knob4_body",
+    "knob4_cap",
+    "knob4_pointer"
+   ]
+  }
+ },
+ "notes": "Worked example of a colour plan: four knobs, each an inlay of three parts (charcoal body, coloured cap, white pointer), on two plates of four filaments (charcoal, white and two cap colours each), six filaments in all."
+}

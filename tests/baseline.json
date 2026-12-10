@@ -1,0 +1,579 @@
+{
+ "commit": "03ca5b8",
+ "generated": "2026-12-10",
+ "parts": {
+  "cable_arch": {
+   "checks": {
+    "bed adhesion": "pass",
+    "bodies": "pass",
+    "bridges": "pass",
+    "build volume": "pass",
+    "closed surface": "pass",
+    "colours": "pass",
+    "hole margins": "pass",
+    "material": "pass",
+    "narrow openings": "pass",
+    "orientation": "pass",
+    "overhangs": "pass",
+    "spec x": "pass",
+    "spec y": "pass",
+    "spec z": "pass",
+    "wall thickness": "pass"
+   },
+   "metrics": {
+    "bbox_mm": [
+     60.0,
+     24.0,
+     30.0
+    ],
+    "bed_contact_mm2": 1408,
+    "bodies": 1,
+    "degenerate_faces": 0,
+    "faces": 342,
+    "open_edges": 0,
+    "overhang_bridge_mm2": 0,
+    "overhang_wall_mm2": 0,
+    "thickness_p1_mm": 3.0,
+    "thin_fraction": 0.0,
+    "volume_cm3": 31.38,
+    "watertight": true
+   },
+   "settings": {
+    "curr_bed_type": "Textured PEI Plate",
+    "elefant_foot_compensation": "0.15",
+    "enable_prime_tower": "0",
+    "enable_support": "0",
+    "fan_min_speed": "100",
+    "filament_max_volumetric_speed": "21",
+    "filament_settings_id": "Bambu PLA Basic @BBL P2S - printcad",
+    "flush_into_support": "1",
+    "flush_multiplier": "1",
+    "gap_infill_speed": [
+     "250",
+     "250"
+    ],
+    "hot_plate_temp": "55",
+    "inner_wall_speed": [
+     "300",
+     "600"
+    ],
+    "layer_height": "0.2",
+    "nozzle_temperature": "220",
+    "outer_wall_speed": [
+     "200",
+     "500"
+    ],
+    "overhang_fan_threshold": "50%",
+    "print_settings_id": "0.20mm Standard @BBL P2S - printcad",
+    "slow_down_layer_time": "4",
+    "sparse_infill_density": "15%",
+    "sparse_infill_pattern": "gyroid",
+    "sparse_infill_speed": [
+     "270",
+     "600"
+    ],
+    "support_interface_filament": "0",
+    "textured_plate_temp": "55",
+    "wall_loops": "2"
+   },
+   "status": "pass"
+  },
+  "colour_knobs": {
+   "checks": {
+    "bed adhesion": "pass",
+    "bridges": "pass",
+    "build volume": "pass",
+    "colours": "pass",
+    "hole margins": "pass",
+    "knob1_body: bodies": "pass",
+    "knob1_body: closed surface": "pass",
+    "knob1_cap: bodies": "pass",
+    "knob1_cap: closed surface": "pass",
+    "knob1_pointer: bodies": "pass",
+    "knob1_pointer: closed surface": "pass",
+    "knob2_body: bodies": "pass",
+    "knob2_body: closed surface": "pass",
+    "knob2_cap: bodies": "pass",
+    "knob2_cap: closed surface": "pass",
+    "knob2_pointer: bodies": "pass",
+    "knob2_pointer: closed surface": "pass",
+    "knob3_body: bodies": "pass",
+    "knob3_body: closed surface": "pass",
+    "knob3_cap: bodies": "pass",
+    "knob3_cap: closed surface": "pass",
+    "knob3_pointer: bodies": "pass",
+    "knob3_pointer: closed surface": "pass",
+    "knob4_body: bodies": "pass",
+    "knob4_body: closed surface": "pass",
+    "knob4_cap: bodies": "pass",
+    "knob4_cap: closed surface": "pass",
+    "knob4_pointer: bodies": "pass",
+    "knob4_pointer: closed surface": "pass",
+    "material": "pass",
+    "narrow openings": "pass",
+    "orientation": "pass",
+    "overhangs": "pass",
+    "spec x": "pass",
+    "spec y": "pass",
+    "spec z": "pass",
+    "wall thickness": "pass"
+   },
+   "metrics": {
+    "bbox_mm": [
+     119.93,
+     23.93,
+     16.0
+    ],
+    "bed_contact_mm2": 1623,
+    "knob1_body_bodies": 1,
+    "knob1_body_degenerate_faces": 0,
+    "knob1_body_open_edges": 0,
+    "knob1_body_watertight": true,
+    "knob1_cap_bodies": 1,
+    "knob1_cap_degenerate_faces": 0,
+    "knob1_cap_open_edges": 0,
+    "knob1_cap_watertight": true,
+    "knob1_pointer_bodies": 1,
+    "knob1_pointer_degenerate_faces": 0,
+    "knob1_pointer_open_edges": 0,
+    "knob1_pointer_watertight": true,
+    "knob2_body_bodies": 1,
+    "knob2_body_degenerate_faces": 0,
+    "knob2_body_open_edges": 0,
+    "knob2_body_watertight": true,
+    "knob2_cap_bodies": 1,
+    "knob2_cap_degenerate_faces": 0,
+    "knob2_cap_open_edges": 0,
+    "knob2_cap_watertight": true,
+    "knob2_pointer_bodies": 1,
+    "knob2_pointer_degenerate_faces": 0,
+    "knob2_pointer_open_edges": 0,
+    "knob2_pointer_watertight": true,
+    "knob3_body_bodies": 1,
+    "knob3_body_degenerate_faces": 0,
+    "knob3_body_open_edges": 0,
+    "knob3_body_watertight": true,
+    "knob3_cap_bodies": 1,
+    "knob3_cap_degenerate_faces": 0,
+    "knob3_cap_open_edges": 0,
+    "knob3_cap_watertight": true,
+    "knob3_pointer_bodies": 1,
+    "knob3_pointer_degenerate_faces": 0,
+    "knob3_pointer_open_edges": 0,
+    "knob3_pointer_watertight": true,
+    "knob4_body_bodies": 1,
+    "knob4_body_degenerate_faces": 0,
+    "knob4_body_open_edges": 0,
+    "knob4_body_watertight": true,
+    "knob4_cap_bodies": 1,
+    "knob4_cap_degenerate_faces": 0,
+    "knob4_cap_open_edges": 0,
+    "knob4_cap_watertight": true,
+    "knob4_pointer_bodies": 1,
+    "knob4_pointer_degenerate_faces": 0,
+    "knob4_pointer_open_edges": 0,
+    "knob4_pointer_watertight": true,
+    "overhang_bridge_mm2": 1,
+    "overhang_wall_mm2": 0,
+    "thickness_p1_mm": 8.24,
+    "thin_fraction": 0.0,
+    "volume_cm3": 26.16
+   },
+   "settings": {
+    "curr_bed_type": "Textured PEI Plate",
+    "elefant_foot_compensation": "0.15",
+    "enable_prime_tower": "1",
+    "enable_support": "0",
+    "fan_min_speed": [
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     "100"
+    ],
+    "filament_max_volumetric_speed": [
+     "22",
+     "22",
+     "22",
+     "22",
+     "22",
+     "22"
+    ],
+    "filament_settings_id": [
+     "Bambu PLA Matte @BBL P2S - printcad",
+     "Bambu PLA Matte @BBL P2S - printcad",
+     "Bambu PLA Matte @BBL P2S - printcad",
+     "Bambu PLA Matte @BBL P2S - printcad",
+     "Bambu PLA Matte @BBL P2S - printcad",
+     "Bambu PLA Matte @BBL P2S - printcad"
+    ],
+    "flush_into_support": "1",
+    "flush_multiplier": "1",
+    "gap_infill_speed": [
+     "230",
+     "230"
+    ],
+    "hot_plate_temp": [
+     "55",
+     "55",
+     "55",
+     "55",
+     "55",
+     "55"
+    ],
+    "inner_wall_speed": [
+     "150",
+     "150"
+    ],
+    "layer_height": "0.12",
+    "nozzle_temperature": [
+     "220",
+     "220",
+     "220",
+     "220",
+     "220",
+     "220"
+    ],
+    "outer_wall_speed": "60",
+    "overhang_fan_threshold": [
+     "50%",
+     "50%",
+     "50%",
+     "50%",
+     "50%",
+     "50%"
+    ],
+    "print_settings_id": "0.12mm High Quality @BBL P2S - printcad",
+    "slow_down_layer_time": [
+     "4",
+     "4",
+     "4",
+     "4",
+     "4",
+     "4"
+    ],
+    "sparse_infill_density": "15%",
+    "sparse_infill_pattern": "gyroid",
+    "sparse_infill_speed": [
+     "180",
+     "180"
+    ],
+    "support_interface_filament": "0",
+    "textured_plate_temp": [
+     "55",
+     "55",
+     "55",
+     "55",
+     "55",
+     "55"
+    ],
+    "wall_loops": "3"
+   },
+   "status": "pass"
+  },
+  "gf_baseplate_4x2": {
+   "checks": {
+    "bed adhesion": "pass",
+    "bodies": "pass",
+    "bridges": "pass",
+    "build volume": "pass",
+    "closed surface": "pass",
+    "colours": "pass",
+    "hole margins": "pass",
+    "material": "pass",
+    "narrow openings": "pass",
+    "orientation": "pass",
+    "overhangs": "pass",
+    "spec x": "pass",
+    "spec y": "pass",
+    "spec z": "pass",
+    "wall thickness": "pass"
+   },
+   "metrics": {
+    "bbox_mm": [
+     168.0,
+     84.0,
+     5.0
+    ],
+    "bed_contact_mm2": 3565,
+    "bodies": 1,
+    "degenerate_faces": 0,
+    "faces": 4428,
+    "open_edges": 0,
+    "overhang_bridge_mm2": 0,
+    "overhang_wall_mm2": 0,
+    "thickness_p1_mm": 2.13,
+    "thin_fraction": 0.0,
+    "volume_cm3": 11.55,
+    "watertight": true
+   },
+   "settings": {
+    "curr_bed_type": "Textured PEI Plate",
+    "elefant_foot_compensation": "0.15",
+    "enable_prime_tower": "0",
+    "enable_support": "0",
+    "fan_min_speed": "100",
+    "filament_max_volumetric_speed": "21",
+    "filament_settings_id": "Bambu PLA Basic @BBL P2S - printcad",
+    "flush_into_support": "1",
+    "flush_multiplier": "1",
+    "gap_infill_speed": [
+     "250",
+     "250"
+    ],
+    "hot_plate_temp": "55",
+    "inner_wall_speed": [
+     "300",
+     "600"
+    ],
+    "layer_height": "0.2",
+    "nozzle_temperature": "220",
+    "outer_wall_speed": [
+     "200",
+     "500"
+    ],
+    "overhang_fan_threshold": "50%",
+    "print_settings_id": "0.20mm Standard @BBL P2S - printcad",
+    "slow_down_layer_time": "4",
+    "sparse_infill_density": "15%",
+    "sparse_infill_pattern": "gyroid",
+    "sparse_infill_speed": [
+     "270",
+     "600"
+    ],
+    "support_interface_filament": "0",
+    "textured_plate_temp": "55",
+    "wall_loops": "2"
+   },
+   "status": "pass"
+  },
+  "gf_bin_2x1x3": {
+   "checks": {
+    "bed adhesion": "pass",
+    "bodies": "pass",
+    "bridges": "pass",
+    "build volume": "pass",
+    "closed surface": "pass",
+    "colours": "pass",
+    "material": "pass",
+    "narrow openings": "pass",
+    "orientation": "pass",
+    "overhangs": "warn",
+    "spec x": "pass",
+    "spec y": "pass",
+    "spec z": "pass",
+    "support agreement": "warn",
+    "wall thickness": "warn"
+   },
+   "metrics": {
+    "bbox_mm": [
+     83.5,
+     41.5,
+     24.55
+    ],
+    "bed_contact_mm2": 2426,
+    "bodies": 1,
+    "degenerate_faces": 0,
+    "faces": 10018,
+    "open_edges": 0,
+    "overhang_bridge_mm2": 505,
+    "overhang_wall_mm2": 774,
+    "thickness_p1_mm": 0.4,
+    "thin_fraction": 0.031,
+    "volume_cm3": 32.34,
+    "watertight": true
+   },
+   "settings": {
+    "curr_bed_type": "Textured PEI Plate",
+    "elefant_foot_compensation": "0.15",
+    "enable_prime_tower": "0",
+    "enable_support": "0",
+    "fan_min_speed": "100",
+    "filament_max_volumetric_speed": "21",
+    "filament_settings_id": "Bambu PLA Basic @BBL P2S - printcad",
+    "flush_into_support": "1",
+    "flush_multiplier": "1",
+    "gap_infill_speed": [
+     "250",
+     "250"
+    ],
+    "hot_plate_temp": "55",
+    "inner_wall_speed": [
+     "300",
+     "600"
+    ],
+    "layer_height": "0.2",
+    "nozzle_temperature": "220",
+    "outer_wall_speed": [
+     "200",
+     "500"
+    ],
+    "overhang_fan_threshold": "50%",
+    "print_settings_id": "0.20mm Standard @BBL P2S - printcad",
+    "slow_down_layer_time": "4",
+    "sparse_infill_density": "15%",
+    "sparse_infill_pattern": "gyroid",
+    "sparse_infill_speed": [
+     "270",
+     "600"
+    ],
+    "support_interface_filament": "0",
+    "textured_plate_temp": "55",
+    "wall_loops": "2"
+   },
+   "status": "warn"
+  },
+  "l_bracket": {
+   "checks": {
+    "bed adhesion": "pass",
+    "bodies": "pass",
+    "bridges": "pass",
+    "build volume": "pass",
+    "closed surface": "pass",
+    "colours": "pass",
+    "material": "pass",
+    "narrow openings": "pass",
+    "orientation": "pass",
+    "overhangs": "pass",
+    "spec x": "pass",
+    "spec y": "pass",
+    "spec z": "pass",
+    "wall thickness": "pass"
+   },
+   "metrics": {
+    "bbox_mm": [
+     45.0,
+     40.0,
+     50.0
+    ],
+    "bed_contact_mm2": 1782,
+    "bodies": 1,
+    "degenerate_faces": 0,
+    "faces": 1172,
+    "open_edges": 0,
+    "overhang_bridge_mm2": 0,
+    "overhang_wall_mm2": 0,
+    "thickness_p1_mm": 5.0,
+    "thin_fraction": 0.0,
+    "volume_cm3": 18.43,
+    "watertight": true
+   },
+   "settings": {
+    "curr_bed_type": "Textured PEI Plate",
+    "elefant_foot_compensation": "0.15",
+    "enable_prime_tower": "0",
+    "enable_support": "0",
+    "fan_min_speed": "100",
+    "filament_max_volumetric_speed": "21",
+    "filament_settings_id": "Bambu PLA Basic @BBL P2S - printcad",
+    "flush_into_support": "1",
+    "flush_multiplier": "1",
+    "gap_infill_speed": [
+     "250",
+     "250"
+    ],
+    "hot_plate_temp": "55",
+    "inner_wall_speed": [
+     "300",
+     "600"
+    ],
+    "layer_height": "0.2",
+    "nozzle_temperature": "220",
+    "outer_wall_speed": [
+     "200",
+     "500"
+    ],
+    "overhang_fan_threshold": "50%",
+    "print_settings_id": "0.20mm Standard @BBL P2S - printcad",
+    "slow_down_layer_time": "4",
+    "sparse_infill_density": "15%",
+    "sparse_infill_pattern": "gyroid",
+    "sparse_infill_speed": [
+     "270",
+     "600"
+    ],
+    "support_interface_filament": "0",
+    "textured_plate_temp": "55",
+    "wall_loops": "2"
+   },
+   "status": "pass"
+  },
+  "tray": {
+   "checks": {
+    "bed adhesion": "pass",
+    "bodies": "pass",
+    "bridges": "pass",
+    "build volume": "pass",
+    "closed surface": "pass",
+    "colours": "pass",
+    "hole margins": "pass",
+    "material": "pass",
+    "narrow openings": "pass",
+    "orientation": "pass",
+    "overhangs": "pass",
+    "spec x": "pass",
+    "spec y": "pass",
+    "spec z": "pass",
+    "wall thickness": "pass"
+   },
+   "metrics": {
+    "bbox_mm": [
+     120.0,
+     80.0,
+     40.0
+    ],
+    "bed_contact_mm2": 9569,
+    "bodies": 1,
+    "degenerate_faces": 0,
+    "faces": 1316,
+    "open_edges": 0,
+    "overhang_bridge_mm2": 0,
+    "overhang_wall_mm2": 0,
+    "thickness_p1_mm": 2.0,
+    "thin_fraction": 0.0,
+    "volume_cm3": 60.88,
+    "watertight": true
+   },
+   "settings": {
+    "curr_bed_type": "Textured PEI Plate",
+    "elefant_foot_compensation": "0.15",
+    "enable_prime_tower": "0",
+    "enable_support": "0",
+    "fan_min_speed": "100",
+    "filament_max_volumetric_speed": "21",
+    "filament_settings_id": "Bambu PLA Basic @BBL P2S - printcad",
+    "flush_into_support": "1",
+    "flush_multiplier": "1",
+    "gap_infill_speed": [
+     "250",
+     "250"
+    ],
+    "hot_plate_temp": "55",
+    "inner_wall_speed": [
+     "300",
+     "600"
+    ],
+    "layer_height": "0.2",
+    "nozzle_temperature": "220",
+    "outer_wall_speed": [
+     "200",
+     "500"
+    ],
+    "overhang_fan_threshold": "50%",
+    "print_settings_id": "0.20mm Standard @BBL P2S - printcad",
+    "slow_down_layer_time": "4",
+    "sparse_infill_density": "15%",
+    "sparse_infill_pattern": "gyroid",
+    "sparse_infill_speed": [
+     "270",
+     "600"
+    ],
+    "support_interface_filament": "0",
+    "textured_plate_temp": "55",
+    "wall_loops": "2"
+   },
+   "status": "pass"
+  }
+ }
+}

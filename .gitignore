@@ -1,0 +1,15 @@
+.venv/
+out/
+__pycache__/
+*.pyc
+.pytest_cache/
+*:Zone.Identifier
+
+# Downloaded reference models are someone else's to distribute, not ours:
+# keep them local. The guard (scripts/guard.py) refuses model files anyway.
+# In a private fork that holds your own parts, delete these lines so a clean
+# checkout can still build every part that imports a reference mesh.
+parts/*/source.*
+parts/*/*.3mf
+parts/*/*.stl
+parts/*/*.step

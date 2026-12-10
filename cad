@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# printcad entry point. Uses the project venv so it works from any shell.
+set -euo pipefail
+PROJ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec "$PROJ/.venv/bin/python" "$PROJ/lib/cli.py" "$@"

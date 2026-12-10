@@ -1,0 +1,8 @@
+{
+  "source": "libs/gridfinity-rebuilt/gridfinity-rebuilt-baseplate.scad",
+  "params": {
+    "gridx": 4,
+    "gridy": 2,
+    "style_plate": 0
+  }
+}

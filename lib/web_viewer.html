@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>printcad viewer</title>
+<style>
+  :root {
+    --bg: #1b1e24; --panel: #23272f; --line: #343a45; --text: #d8dce4; --dim: #8a93a3;
+    --pass: #4caf7a; --warn: #e0a93a; --fail: #e05a4f; --accent: #5aa0e0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+               font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  #app { display: flex; height: 100%; }
+  #side { width: 320px; min-width: 320px; background: var(--panel); border-right: 1px solid var(--line);
+          display: flex; flex-direction: column; overflow: hidden; }
+  #side header { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  #side .scroll { overflow-y: auto; flex: 1; }
+  section { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  h2 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); font-weight: 600; }
+  select, button, input[type=range] { font: inherit; color: var(--text); }
+  select, button { background: #2c313b; border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.on { background: #2f4a66; border-color: var(--accent); }
+  #partSel { width: 100%; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 600; color: #111; }
+  .badge.pass { background: var(--pass); } .badge.warn { background: var(--warn); } .badge.fail { background: var(--fail); }
+  .badge.none { background: #555; color: #ddd; }
+  .obj { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+  .obj label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .obj .tri { color: var(--dim); font-size: 11px; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #0008; flex: none; }
+  .plate { color: var(--dim); font-size: 11px; margin-top: 6px; }
+  .check { padding: 5px 6px; margin: 3px 0; border-radius: 4px; background: #2a2f38; border-left: 3px solid #555; }
+  .check.warn { border-left-color: var(--warn); } .check.fail { border-left-color: var(--fail); }
+  .check.pass { border-left-color: var(--pass); }
+  .check .nm { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
+  .check .dt { color: var(--dim); font-size: 12px; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2;
+               -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  .check .dt.open { display: block; }
+  .check button { padding: 0 6px; font-size: 11px; }
+  details summary { cursor: pointer; color: var(--dim); margin: 4px 0; }
+  #view { flex: 1; position: relative; min-width: 0; overflow: hidden; }
+  #view > canvas { display: block; position: absolute; inset: 0; }
+  #toolbar { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; flex-wrap: wrap; z-index: 2; }
+  #status { position: absolute; bottom: 0; left: 0; right: 0; padding: 4px 10px; background: #15171cdd;
+            font: 12px ui-monospace, Menlo, Consolas, monospace; color: var(--dim); display: flex; gap: 18px; z-index: 2; }
+  #status b { color: var(--text); font-weight: 500; }
+  #overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+             pointer-events: none; color: var(--dim); font-size: 15px; z-index: 1; }
+  #toast { position: absolute; top: 8px; right: 10px; background: #2f4a66; padding: 4px 10px; border-radius: 4px;
+           opacity: 0; transition: opacity .4s; z-index: 2; }
+  .lbl { background: #000c; color: #fff; padding: 2px 6px; border-radius: 3px; font: 12px ui-monospace, Menlo, monospace;
+         white-space: pre; pointer-events: none; }
+  .help { color: var(--dim); font-size: 12px; }
+  kbd { background: #333; border-radius: 3px; padding: 0 4px; font-size: 11px; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "/vendor/three.module.js",
+    "three/addons/": "/vendor/",
+    "three-mesh-bvh": "/vendor/three-mesh-bvh.js"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <header>
+      <div class="row"><select id="partSel"></select></div>
+      <div class="row"><span id="partStatus" class="badge none">—</span><span id="partInfo" class="help"></span></div>
+    </header>
+    <div class="scroll">
+      <section>
+        <h2>Display</h2>
+        <div class="row">
+          <button id="bEdges" class="on" title="feature edges">Edges</button>
+          <button id="bPlate" title="show objects as placed on Studio's plates (otherwise model coordinates, the frame report.json and probe use)">Plate layout</button>
+          <button id="bOrtho" title="orthographic camera">Ortho</button>
+          <button id="bBoxes" class="on" title="draw every located WARN/FAIL">Locations</button>
+        </div>
+        <h2 style="margin-top:10px">Section</h2>
+        <div class="row">
+          <select id="secAxis"><option value="">off</option><option>x</option><option>y</option><option>z</option></select>
+          <input id="secPos" type="range" min="0" max="1" step="0.001" value="0.5" style="flex:1" disabled>
+          <button id="secFlip" title="keep the other side">⇄</button>
+        </div>
+        <div class="row help" id="secVal"></div>
+      </section>
+      <section>
+        <h2>Objects</h2>
+        <div id="objects"></div>
+      </section>
+      <section>
+        <h2>Check</h2>
+        <div id="checks" class="help">no report.json — run ./cad check</div>
+      </section>
+      <section class="help">
+        <b>Mouse</b>: drag rotate · right-drag pan · wheel zoom<br>
+        <kbd>Shift</kbd>+click two points to measure · <kbd>Esc</kbd> clears<br>
+        <kbd>F</kbd> fit · <kbd>1</kbd>–<kbd>6</kbd> iso/top/front/right/back/bottom<br>
+        Coordinates are model coordinates unless Plate layout is on.
+      </section>
+    </div>
+  </div>
+  <div id="view">
+    <div id="toolbar">
+      <button data-v="iso">Iso</button><button data-v="top">Top</button><button data-v="front">Front</button>
+      <button data-v="right">Right</button><button data-v="back">Back</button><button data-v="bottom">Bottom</button>
+      <button data-v="fit">Fit</button>
+    </div>
+    <div id="overlay">loading…</div>
+    <div id="toast"></div>
+    <div id="status"><span>at <b id="sHover">—</b></span><span id="sMeasure"></span><span id="sInfo" style="margin-left:auto"></span></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/OrbitControls.js';
+import { toCreasedNormals } from 'three/addons/BufferGeometryUtils.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/CSS2DRenderer.js';
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
+
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
+THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
+
+const $ = (id) => document.getElementById(id);
+const enc = encodeURIComponent;
+const view = $('view');
+
+// ---------------------------------------------------------------- renderer
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.localClippingEnabled = true;
+renderer.setClearColor(0x1b1e24);
+view.appendChild(renderer.domElement);
+const labels = new CSS2DRenderer();
+labels.domElement.style.position = 'absolute';
+labels.domElement.style.top = '0';
+labels.domElement.style.pointerEvents = 'none';
+view.appendChild(labels.domElement);
+
+const world = new THREE.Scene();
+const persp = new THREE.PerspectiveCamera(35, 1, 0.1, 20000);
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -20000, 20000);
+let camera = persp;
+for (const c of [persp, ortho]) {
+  const head = new THREE.DirectionalLight(0xffffff, 1.6);
+  head.position.set(0.3, 0.6, 1);
+  c.add(head);
+  world.add(c);
+}
+world.add(new THREE.HemisphereLight(0xeef2ff, 0x30343c, 1.1));
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.15;
+controls.screenSpacePanning = true;
+
+const root = new THREE.Group();       // the part
+const helpers = new THREE.Group();    // bed, grid
+const boxes = new THREE.Group();      // check locations
+const marks = new THREE.Group();      // measurement
+world.add(root, helpers, boxes, marks);
+
+const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+const clipping = [];                  // [] or [clip], shared by every material
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h);
+  labels.setSize(w, h);
+  persp.aspect = w / h;
+  persp.updateProjectionMatrix();
+  setOrthoFrustum();
+}
+function setOrthoFrustum() {
+  const w = view.clientWidth, h = view.clientHeight;
+  const d = persp.position.distanceTo(controls.target) || 100;
+  const half = d * Math.tan(THREE.MathUtils.degToRad(persp.fov / 2));
+  ortho.left = -half * w / h; ortho.right = half * w / h; ortho.top = half; ortho.bottom = -half;
+  ortho.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+// ---------------------------------------------------------------- state
+const S = {
+  part: new URLSearchParams(location.search).get('part'),
+  stamp: null, scene: null, report: null,
+  plate: false, edges: true, showBoxes: true,
+  hidden: new Set(), secAxis: '', secT: 0.5, secFlip: false,
+  bounds: new THREE.Box3(), measure: [],
+};
+
+// ---------------------------------------------------------------- geometry
+function decode(buf) {
+  const dv = new DataView(buf);
+  const nv = dv.getUint32(0, true), nt = dv.getUint32(4, true), painted = dv.getUint32(8, true);
+  const pos = new Float32Array(buf, 12, nv * 3);
+  const idx = new Uint32Array(buf, 12 + nv * 12, nt * 3);
+  const slots = painted ? new Int8Array(buf, 12 + nv * 12 + nt * 12, nt) : null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  return { g, slots };
+}
+
+function m4(t) {
+  // a 3MF transform is a 4x3 matrix applied to row vectors
+  return new THREE.Matrix4().set(t[0], t[3], t[6], t[9], t[1], t[4], t[7], t[10], t[2], t[5], t[8], t[11], 0, 0, 0, 1);
+}
+
+function luminance(hex) {
+  const c = new THREE.Color(hex);
+  return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+}
+
+function partMesh(geo, part, filaments) {
+  const shaded = toCreasedNormals(geo.g, THREE.MathUtils.degToRad(30));
+  const mat = new THREE.MeshStandardMaterial({
+    color: part.colour, roughness: 0.62, metalness: 0.04, clippingPlanes: clipping,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+  });
+  if (geo.slots) {
+    const n = geo.slots.length, col = new Float32Array(n * 9), c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const s = geo.slots[i];
+      c.set(s > 0 && filaments[s - 1] ? filaments[s - 1] : part.colour);
+      for (let k = 0; k < 3; k++) col.set([c.r, c.g, c.b], i * 9 + k * 3);
+    }
+    shaded.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    mat.color.set(0xffffff);
+    mat.vertexColors = true;
+  }
+  const front = new THREE.Mesh(shaded, mat);
+  // The inside, seen through a section, in a flat colour: reads as a cut face.
+  const back = new THREE.Mesh(shaded, new THREE.MeshBasicMaterial({
+    color: new THREE.Color(part.colour).lerp(new THREE.Color(0xd04040), 0.55), side: THREE.BackSide, clippingPlanes: clipping,
+  }));
+  back.raycast = () => {};
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo.g, 28), new THREE.LineBasicMaterial({
+    color: luminance(part.colour) < 0.25 ? 0x9aa3b0 : 0x1a1d22, transparent: true, opacity: 0.55, clippingPlanes: clipping,
+  }));
+  edges.raycast = () => {};
+  edges.userData.isEdges = true;
+  const g = new THREE.Group();
+  g.add(front, back, edges);
+  g.userData.front = front;
+  return g;
+}
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+async function loadPart(keepCamera) {
+  if (!S.part) return;
+  $('overlay').textContent = `loading ${S.part}…`;
+  $('overlay').style.display = 'flex';
+  const [scene, report] = await Promise.all([getJSON(`/api/${enc(S.part)}/scene`), getJSON(`/api/${enc(S.part)}/report`)]);
+  const ids = [...new Set(scene.objects.flatMap((o) => o.parts.map((p) => p.mesh)))];
+  const geos = {};
+  await Promise.all(ids.map(async (id) => {
+    const r = await fetch(`/api/${enc(S.part)}/mesh/${enc(id)}`);
+    if (!r.ok) throw new Error(`mesh ${id}: ${r.statusText}`);
+    geos[id] = decode(await r.arrayBuffer());
+  }));
+  clearGroup(root);
+  for (const o of scene.objects) {
+    const og = new THREE.Group();
+    og.userData = { obj: o, item: m4(o.transform) };
+    og.matrixAutoUpdate = false;
+    for (const p of o.parts) {
+      const pg = partMesh(geos[p.mesh], p, scene.filaments);
+      pg.matrixAutoUpdate = false;
+      pg.matrix.copy(m4(p.transform));
+      pg.userData.key = `${o.id}/${p.mesh}`;
+      og.add(pg);
+    }
+    root.add(og);
+  }
+  S.scene = scene;
+  S.report = report;
+  applyFrame();
+  applyVisibility();
+  renderObjects();
+  renderChecks();
+  drawBoxes();
+  applySection();
+  const tris = scene.objects.reduce((a, o) => a + o.parts.reduce((b, p) => b + p.triangles, 0), 0);
+  $('sInfo').textContent = `${scene.objects.length} object${scene.objects.length > 1 ? 's' : ''} · ${tris.toLocaleString()} triangles`;
+  if (!keepCamera) setView('iso');
+  $('overlay').style.display = 'none';
+  // BVH for hover picking, built when the browser is idle
+  const build = () => root.traverse((m) => { if (m.isMesh && m.geometry && !m.geometry.boundsTree && m.material.side !== THREE.BackSide) m.geometry.computeBoundsTree(); });
+  (window.requestIdleCallback || setTimeout)(build);
+}
+
+function clearGroup(g) {
+  for (const c of [...g.children]) {
+    g.remove(c);
+    c.traverse((m) => {
+      if (m.geometry) { m.geometry.disposeBoundsTree?.(); m.geometry.dispose(); }
+      if (m.material) m.material.dispose?.();
+      if (m.isCSS2DObject) m.element.remove();
+    });
+  }
+}
+
+// ---------------------------------------------------------------- frames, bed
+function applyFrame() {
+  for (const og of root.children) {
+    og.matrix.copy(S.plate ? og.userData.item : new THREE.Matrix4());
+    og.matrixWorldNeedsUpdate = true;
+  }
+  root.updateMatrixWorld(true);
+  S.bounds = visibleBounds();
+  clearGroup(helpers);
+  const bed = S.scene.bed;
+  if (S.plate) {
+    for (const [n, [x, y]] of Object.entries(S.scene.plates)) {
+      helpers.add(rect(x, y, x + bed[0], y + bed[1], 0x56606e));
+      const g = new THREE.GridHelper(bed[0], bed[0] / 16, 0x2d333d, 0x2d333d);
+      g.rotation.x = Math.PI / 2; g.position.set(x + bed[0] / 2, y + bed[1] / 2, -0.01);
+      helpers.add(g);
+      const l = label(`plate ${n}`); l.position.set(x + 4, y + bed[1] - 4, 0); helpers.add(l);
+    }
+  } else {
+    const b = S.bounds, size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    const span = Math.ceil((Math.max(size.x, size.y) * 1.4 + 20) / 10) * 10;
+    const g = new THREE.GridHelper(span, span / 10, 0x3a414d, 0x2a2f38);
+    g.rotation.x = Math.PI / 2; g.position.set(Math.round(c.x / 10) * 10, Math.round(c.y / 10) * 10, -0.01);
+    helpers.add(g);
+    helpers.add(new THREE.AxesHelper(Math.min(20, span / 4)));
+  }
+  boxes.visible = S.showBoxes && !S.plate;
+}
+
+function rect(x0, y0, x1, y1, color) {
+  const p = [x0, y0, 0, x1, y0, 0, x1, y1, 0, x0, y1, 0, x0, y0, 0];
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  return new THREE.Line(g, new THREE.LineBasicMaterial({ color }));
+}
+
+function label(text) {
+  const d = document.createElement('div');
+  d.className = 'lbl';
+  d.textContent = text;
+  return new CSS2DObject(d);
+}
+
+function visibleBounds() {
+  const b = new THREE.Box3();
+  root.updateMatrixWorld(true);
+  root.traverse((m) => { if (m.isMesh && m.visible && isShown(m)) b.expandByObject(m); });
+  if (b.isEmpty()) b.set(new THREE.Vector3(-10, -10, 0), new THREE.Vector3(10, 10, 10));
+  return b;
+}
+function isShown(o) { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; }
+
+// ---------------------------------------------------------------- camera
+const DIRS = {
+  iso: [1, -1.2, 0.9], top: [0, -1e-3, 1], bottom: [0, -1e-3, -1], front: [0, -1, 0],
+  back: [0, 1, 0], right: [1, 0, 0], left: [-1, 0, 0],
+};
+function setView(name) {
+  const b = visibleBounds(), c = b.getCenter(new THREE.Vector3());
+  const r = b.getBoundingSphere(new THREE.Sphere()).radius || 10;
+  const dir = name === 'fit' ? camera.position.clone().sub(controls.target).normalize()
+                             : new THREE.Vector3(...DIRS[name]).normalize();
+  const dist = r / Math.sin(THREE.MathUtils.degToRad(persp.fov / 2)) * 1.08;
+  controls.target.copy(c);
+  for (const cam of [persp, ortho]) { cam.position.copy(c).addScaledVector(dir, dist); cam.zoom = 1; cam.updateProjectionMatrix(); }
+  setOrthoFrustum();
+  controls.update();
+}
+function frameBox(b) {
+  const c = b.getCenter(new THREE.Vector3()), r = Math.max(b.getBoundingSphere(new THREE.Sphere()).radius, 3);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  const dist = r / Math.sin(THREE.MathUtils.degToRad(persp.fov / 2)) * 2.2;
+  controls.target.copy(c);
+  for (const cam of [persp, ortho]) { cam.position.copy(c).addScaledVector(dir, dist); cam.zoom = 1; cam.updateProjectionMatrix(); }
+  setOrthoFrustum();
+  controls.update();
+}
+function setOrtho(on) {
+  const from = camera;
+  camera = on ? ortho : persp;
+  camera.position.copy(from.position);
+  if (on) { persp.position.copy(from.position); setOrthoFrustum(); ortho.zoom = 1; ortho.updateProjectionMatrix(); }
+  controls.object = camera;
+  controls.update();
+}
+document.querySelectorAll('#toolbar button').forEach((b) => b.onclick = () => setView(b.dataset.v));
+
+// ---------------------------------------------------------------- objects panel
+function applyVisibility() {
+  for (const og of root.children) for (const pg of og.children) pg.visible = !S.hidden.has(pg.userData.key);
+  root.traverse((m) => { if (m.userData.isEdges) m.visible = S.edges; });
+  if (S.secAxis) applySection();
+}
+function renderObjects() {
+  const host = $('objects');
+  host.innerHTML = '';
+  const byPlate = {};
+  for (const o of S.scene.objects) (byPlate[o.plate] ||= []).push(o);
+  const plates = Object.keys(byPlate);
+  for (const n of plates) {
+    if (plates.length > 1) { const h = document.createElement('div'); h.className = 'plate'; h.textContent = `plate ${n}`; host.appendChild(h); }
+    for (const o of byPlate[n]) for (const p of o.parts) {
+      const key = `${o.id}/${p.mesh}`, row = document.createElement('div');
+      row.className = 'obj';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !S.hidden.has(key); cb.id = `cb${key}`;
+      cb.onchange = () => { cb.checked ? S.hidden.delete(key) : S.hidden.add(key); applyVisibility(); };
+      const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = p.colour;
+      sw.title = `filament ${p.slot}${p.painted ? ' (painted)' : ''}`;
+      const lb = document.createElement('label'); lb.htmlFor = cb.id;
+      lb.textContent = o.parts.length > 1 ? `${o.name} › ${p.name}` : o.name;
+      lb.ondblclick = (e) => { // solo
+        e.preventDefault();
+        const all = S.scene.objects.flatMap((oo) => oo.parts.map((pp) => `${oo.id}/${pp.mesh}`));
+        const solo = S.hidden.size === all.length - 1 && !S.hidden.has(key);
+        S.hidden = new Set(solo ? [] : all.filter((k) => k !== key));
+        applyVisibility(); renderObjects();
+      };
+      lb.title = 'double-click to show only this';
+      const tri = document.createElement('span'); tri.className = 'tri'; tri.textContent = `${(p.triangles / 1000).toFixed(p.triangles < 10000 ? 1 : 0)}k`;
+      row.append(cb, sw, lb, tri);
+      host.appendChild(row);
+    }
+  }
+  const sw = S.scene.filaments.map((c, i) => `<span class="sw" title="filament ${i + 1}: ${c}" style="display:inline-block;background:${c}"></span>`).join(' ');
+  $('partInfo').innerHTML = S.scene.filaments.length ? `filaments ${sw}` : '';
+}
+
+// ---------------------------------------------------------------- checks panel
+function renderChecks() {
+  const r = S.report, host = $('checks');
+  const st = r.status || 'none';
+  $('partStatus').className = `badge ${st}`;
+  $('partStatus').textContent = r.status ? r.status.toUpperCase() : 'not checked';
+  if (!r.checks.length) { host.innerHTML = 'no report.json — run ./cad check'; return; }
+  host.innerHTML = '';
+  const order = { fail: 0, warn: 1, pass: 2 };
+  const sorted = [...r.checks].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3));
+  const passes = document.createElement('details');
+  const ps = document.createElement('summary');
+  passes.appendChild(ps);
+  let npass = 0;
+  for (const c of sorted) {
+    const d = document.createElement('div');
+    d.className = `check ${c.status}`;
+    const nm = document.createElement('div'); nm.className = 'nm';
+    const t = document.createElement('span'); t.textContent = c.name; nm.appendChild(t);
+    if (c.box) {
+      const b = document.createElement('button'); b.textContent = 'locate';
+      b.onclick = () => locate(c);
+      nm.appendChild(b);
+    }
+    const dt = document.createElement('div'); dt.className = 'dt'; dt.textContent = c.detail || '';
+    dt.onclick = () => dt.classList.toggle('open');
+    d.append(nm, dt);
+    if (c.status === 'pass') { passes.appendChild(d); npass++; } else host.appendChild(d);
+  }
+  ps.textContent = `${npass} passing`;
+  if (npass) host.appendChild(passes);
+}
+
+function boxMesh(lo, hi, color) {
+  const b = new THREE.Box3(new THREE.Vector3(...lo), new THREE.Vector3(...hi));
+  // a sliver of a region still gets a box you can see
+  const size = b.getSize(new THREE.Vector3());
+  b.expandByVector(new THREE.Vector3(...[size.x, size.y, size.z].map((s) => Math.max(0, 0.6 - s) / 2 + 0.15)));
+  const h = new THREE.Box3Helper(b, color);
+  h.material.depthTest = false; h.material.transparent = true; h.material.opacity = 0.9;
+  h.renderOrder = 10;
+  h.userData.box = b;
+  return h;
+}
+function drawBoxes() {
+  clearGroup(boxes);
+  const seen = new Set();
+  const add = (lo, hi, color, text) => {
+    const k = [...lo, ...hi].map((v) => v.toFixed(2)).join();
+    if (seen.has(k)) return;
+    seen.add(k);
+    const h = boxMesh(lo, hi, color);
+    const l = label(text); l.position.copy(h.userData.box.max); h.add(l);
+    l.element.style.fontSize = '11px';
+    boxes.add(h);
+  };
+  for (const c of S.report.checks) if (c.box && c.status !== 'pass') add(c.box[0], c.box[1], c.status === 'fail' ? 0xff5a4f : 0xffb53a, c.name);
+  for (const m of S.report.boxes) add(m.box[0], m.box[1], 0xffb53a, m.name.replace(/_bounds$/, ''));
+  boxes.visible = S.showBoxes && !S.plate;
+}
+function locate(c) {
+  if (S.plate) { S.plate = false; $('bPlate').classList.remove('on'); applyFrame(); }
+  S.showBoxes = true; $('bBoxes').classList.add('on'); boxes.visible = true;
+  const b = new THREE.Box3(new THREE.Vector3(...c.box[0]), new THREE.Vector3(...c.box[1]));
+  frameBox(b);
+  // flash it
+  for (const h of boxes.children) {
+    const same = h.userData.box.containsBox(b);
+    if (same) { let n = 0; const t = setInterval(() => { h.visible = !h.visible; if (++n > 5) { clearInterval(t); h.visible = true; } }, 160); }
+  }
+}
+
+// ---------------------------------------------------------------- section
+function applySection() {
+  const ax = S.secAxis;
+  clipping.length = 0;
+  $('secPos').disabled = !ax;
+  if (!ax) { $('secVal').textContent = ''; return; }
+  const b = visibleBounds(), i = 'xyz'.indexOf(ax);
+  const lo = b.min.getComponent(i) - 0.01, hi = b.max.getComponent(i) + 0.01;
+  const v = lo + (hi - lo) * S.secT;
+  const n = new THREE.Vector3(); n.setComponent(i, S.secFlip ? 1 : -1);
+  clip.normal.copy(n);
+  clip.constant = S.secFlip ? -v : v;
+  clipping.push(clip);
+  $('secVal').textContent = `${ax} = ${v.toFixed(2)} mm, keeping ${ax} ${S.secFlip ? '≥' : '≤'} ${v.toFixed(2)}`;
+}
+$('secAxis').onchange = (e) => { S.secAxis = e.target.value; applySection(); };
+$('secPos').oninput = (e) => { S.secT = +e.target.value; applySection(); };
+$('secFlip').onclick = () => { S.secFlip = !S.secFlip; $('secFlip').classList.toggle('on', S.secFlip); applySection(); };
+
+// ---------------------------------------------------------------- picking, measuring
+const ray = new THREE.Raycaster();
+ray.firstHitOnly = true;
+const ndc = new THREE.Vector2();
+function pick(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const fronts = [];
+  root.traverse((m) => { if (m.isMesh && m.material.side !== THREE.BackSide && isShown(m)) fronts.push(m); });
+  ray.firstHitOnly = !clipping.length;
+  const hits = ray.intersectObjects(fronts, false);
+  return hits.find((h) => !clipping.length || clip.distanceToPoint(h.point) >= 0);
+}
+const fmt = (p) => `${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)}`;
+let hoverQueued = false;
+renderer.domElement.addEventListener('pointermove', (ev) => {
+  if (hoverQueued) return;
+  hoverQueued = true;
+  requestAnimationFrame(() => {
+    hoverQueued = false;
+    const h = pick(ev);
+    $('sHover').textContent = h ? fmt(h.point) : '—';
+  });
+});
+renderer.domElement.addEventListener('pointerdown', (ev) => {
+  if (!ev.shiftKey || ev.button !== 0) return;
+  ev.preventDefault();
+  controls.enabled = false;
+  const h = pick(ev);
+  setTimeout(() => { controls.enabled = true; }, 0);
+  if (!h) return;
+  if (S.measure.length >= 2) clearMeasure();
+  S.measure.push(h.point.clone());
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0x5ad0ff, depthTest: false }));
+  dot.renderOrder = 11;
+  dot.position.copy(h.point);
+  dot.userData.dot = true;
+  marks.add(dot);
+  scaleDots();
+  if (S.measure.length === 2) {
+    const [a, b] = S.measure, d = b.clone().sub(a);
+    const g = new THREE.BufferGeometry().setFromPoints([a, b]);
+    const line = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x5ad0ff, depthTest: false }));
+    line.renderOrder = 11;
+    marks.add(line);
+    const l = label(`${d.length().toFixed(2)} mm\nΔ ${Math.abs(d.x).toFixed(2)} ${Math.abs(d.y).toFixed(2)} ${Math.abs(d.z).toFixed(2)}`);
+    l.position.copy(a).add(b).multiplyScalar(0.5);
+    marks.add(l);
+    $('sMeasure').innerHTML = `distance <b>${d.length().toFixed(2)} mm</b> (Δx ${Math.abs(d.x).toFixed(2)}, Δy ${Math.abs(d.y).toFixed(2)}, Δz ${Math.abs(d.z).toFixed(2)})`;
+  } else {
+    $('sMeasure').innerHTML = `from <b>${fmt(h.point)}</b> — shift-click a second point`;
+  }
+}, true);
+function scaleDots() {
+  const r = S.bounds.getBoundingSphere(new THREE.Sphere()).radius;
+  for (const m of marks.children) if (m.userData.dot) m.scale.setScalar(Math.max(0.25, r / 150));
+}
+function clearMeasure() { clearGroup(marks); S.measure = []; $('sMeasure').textContent = ''; }
+
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'Escape') clearMeasure();
+  if (e.key === 'f' || e.key === 'F') setView('fit');
+  const v = { 1: 'iso', 2: 'top', 3: 'front', 4: 'right', 5: 'back', 6: 'bottom' }[e.key];
+  if (v) setView(v);
+});
+
+// ---------------------------------------------------------------- toggles
+$('bEdges').onclick = () => { S.edges = !S.edges; $('bEdges').classList.toggle('on', S.edges); applyVisibility(); };
+$('bPlate').onclick = () => {
+  S.plate = !S.plate; $('bPlate').classList.toggle('on', S.plate);
+  clearMeasure(); applyFrame(); applySection(); setView('fit');
+};
+$('bOrtho').onclick = () => { const on = camera !== ortho; $('bOrtho').classList.toggle('on', on); setOrtho(on); };
+$('bBoxes').onclick = () => { S.showBoxes = !S.showBoxes; $('bBoxes').classList.toggle('on', S.showBoxes); boxes.visible = S.showBoxes && !S.plate; };
+
+// ---------------------------------------------------------------- parts, live reload
+async function refreshParts() {
+  const parts = await getJSON('/api/parts');
+  const sel = $('partSel'), cur = S.part;
+  const mark = { pass: '●', warn: '▲', fail: '✕' };
+  sel.innerHTML = parts.map((p) => `<option value="${p.name}">${mark[p.status] || '○'}  ${p.name}</option>`).join('');
+  if (!S.part && parts.length) S.part = [...parts].sort((a, b) => b.mtime - a.mtime)[0].name;
+  sel.value = cur || S.part;
+}
+$('partSel').onchange = async (e) => {
+  S.part = e.target.value; S.hidden.clear(); clearMeasure();
+  history.replaceState(null, '', `?part=${enc(S.part)}`);
+  S.stamp = null;
+  await poll(false);
+};
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; setTimeout(() => el.style.opacity = 0, 1800); }
+
+let busy = false;
+async function poll(keepCamera = true) {
+  if (busy || !S.part) return;
+  busy = true;
+  try {
+    const { stamp } = await getJSON(`/api/${enc(S.part)}/stamp`);
+    if (stamp !== S.stamp) {
+      const first = S.stamp === null;
+      S.stamp = stamp;
+      await loadPart(keepCamera && !first);
+      if (!first) toast(`reloaded ${new Date().toLocaleTimeString()}`);
+    }
+  } catch (e) {
+    $('overlay').style.display = 'flex';
+    $('overlay').textContent = `${S.part}: ${e.message}`;
+  } finally { busy = false; }
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  if (camera === ortho) { /* keep ortho framing in step with dolly */ }
+  renderer.render(world, camera);
+  labels.render(world, camera);
+}
+
+resize();
+animate();
+await refreshParts();
+if (S.part) history.replaceState(null, '', `?part=${enc(S.part)}`);
+await poll(false);
+setInterval(() => poll(true), 1000);
+setInterval(() => refreshParts().catch(() => {}), 10000);
+</script>
+</body>
+</html>

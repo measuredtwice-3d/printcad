@@ -1,0 +1,3 @@
+[submodule "libs/gridfinity-rebuilt"]
+	path = libs/gridfinity-rebuilt
+	url = https://github.com/kennetek/gridfinity-rebuilt-openscad.git

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuse a commit that would record credentials or personal details.
+exec python3 "$(git rev-parse --show-toplevel)/scripts/guard.py" --staged

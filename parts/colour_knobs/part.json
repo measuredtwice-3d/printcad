@@ -1,0 +1,148 @@
+{
+ "objects": [
+  {
+   "name": "knob1_body",
+   "source": "knob.scad",
+   "params": {
+    "PIECE": "body"
+   },
+   "translate": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "knob1_cap",
+   "source": "knob.scad",
+   "params": {
+    "PIECE": "cap"
+   },
+   "translate": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "knob1_pointer",
+   "source": "knob.scad",
+   "params": {
+    "PIECE": "pointer"
+   },
+   "translate": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "knob2_body",
+   "source": "knob.scad",
+   "params": {
+    "PIECE": "body"
+   },
+   "translate": [
+    32,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "knob2_cap",
+   "source": "knob.scad",
+   "params": {
+    "PIECE": "cap"
+   },
+   "translate": [
+    32,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "knob2_pointer",
+   "source": "knob.scad",
+   "params": {
+    "PIECE": "pointer"
+   },
+   "translate": [
+    32,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "knob3_body",
+   "source": "knob.scad",
+   "params": {
+    "PIECE": "body"
+   },
+   "translate": [
+    64,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "knob3_cap",
+   "source": "knob.scad",
+   "params": {
+    "PIECE": "cap"
+   },
+   "translate": [
+    64,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "knob3_pointer",
+   "source": "knob.scad",
+   "params": {
+    "PIECE": "pointer"
+   },
+   "translate": [
+    64,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "knob4_body",
+   "source": "knob.scad",
+   "params": {
+    "PIECE": "body"
+   },
+   "translate": [
+    96,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "knob4_cap",
+   "source": "knob.scad",
+   "params": {
+    "PIECE": "cap"
+   },
+   "translate": [
+    96,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "knob4_pointer",
+   "source": "knob.scad",
+   "params": {
+    "PIECE": "pointer"
+   },
+   "translate": [
+    96,
+    0,
+    0
+   ]
+  }
+ ]
+}

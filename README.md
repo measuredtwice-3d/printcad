@@ -1,0 +1,272 @@
+# printcad
+
+**Describe a part to Claude, get a printable 3MF back.**
+
+<p align="center">
+  <img src="docs/images/examples.png" alt="The example parts: four multi-colour knobs, a cable arch, an L bracket, a three-compartment tray, a gridfinity bin and a gridfinity baseplate" width="100%">
+</p>
+
+Claude writes the model as code (build123d or OpenSCAD). This pipeline
+**measures** the result: walls, overhangs, bridge spans, bed contact, whether
+the pocket actually admits the thing that goes in it. Claude iterates on the
+numbers until it is right, and hands you a 3MF that opens in Bambu Studio with
+the print settings already in it.
+
+The point is that the agent gets objective feedback instead of its own opinion
+of a render. That is what stops it confidently handing you a part with a hole
+in it.
+
+Built for a **Bambu Lab P2S with AMS**; most of it applies to any FDM printer.
+
+## How it works
+
+```mermaid
+flowchart LR
+    you(["You: a wall bracket for a<br/>35 mm rod, two M4 screws"]) --> code["Claude writes<br/>part.py / part.scad"]
+    code --> build["./cad build<br/>3MF + P2S profile"]
+    build --> check{"./cad check<br/>measures it"}
+    check -- "FAIL / WARN,<br/>with a location" --> code
+    check -- PASS --> studio(["Bambu Studio:<br/>slice and print"])
+```
+
+Every build is checked before you see it. This is what Claude reads back for
+the example bracket:
+
+```text
+l_bracket: PASS
+
+  [ok  ] closed surface: closed manifold solid
+  [ok  ] bodies: single connected body
+  [ok  ] build volume: 45.00 x 40.00 x 50.00 mm fits 256x256x256
+  [ok  ] material: 18.43 cm3 -> 23.2 g / 7.7 m at 100% infill (less in practice)
+  [ok  ] bed adhesion: 1782 mm2 flat on the plate
+  [ok  ] overhangs: nothing steeper than 45 deg
+  [ok  ] bridges: no flat ceiling in the air
+  [ok  ] wall thickness: thinnest wall 5.00 mm (>= 0.8)
+  [ok  ] narrow openings: no opening narrower than 0.45 mm across 2 section(s)
+  [ok  ] orientation: as modelled is the better way up
+  [ok  ] spec x: 45.00 mm, wanted 45.0 +/- 0.2
+```
+
+When something is wrong it says where and what to do about it. The example
+cable arch keeps a flat-topped tunnel as a switch (`ROOF = "flat"`) to show
+this: printed as modelled, that ceiling is a bridge across 28 mm of air.
+
+```text
+  [FAIL] bridges: a bridge spans 28.0 mm at (0.0, -11.9, z 12.00) — past 25 mm
+         the P2S does not bridge it: reorient so it becomes a wall, chamfer its
+         edges 45 deg (narrows it by twice the chamfer height), or rib it at
+         <= 15 mm
+```
+
+The fix is to peak the roof at 45°, which holds itself up, and check again:
+
+<p align="center">
+  <img src="docs/images/before-after.png" alt="The cable arch before and after: on the left the flat tunnel ceiling the check failed, painted red; on the right the peaked 45 degree roof that passes" width="100%">
+</p>
+
+That one is a demonstration. This one really happened: building the arch, the
+hole-margin check sent the screw holes back three times before they had a full
+diameter of wall to the edge ([its notes](parts/cable_arch/NOTES.md)).
+
+When a shape question is left that numbers cannot settle, it renders the part
+in its filament colours:
+
+<p align="center">
+  <img src="docs/images/views-colour_knobs.png" alt="views.png for the colour knobs: two isometric views, front and top, in charcoal with blue, yellow, red and green caps and white pointers, with scale bars" width="75%">
+</p>
+
+## Gallery
+
+<!--
+Screenshots of parts made with printcad go in docs/gallery/ (see the README
+there), then here as:
+
+| | |
+|---|---|
+| ![name](docs/gallery/name.png) | **[name](MakerWorld model URL)**: one line on what was hard about it |
+-->
+
+## Quick start
+
+You need Windows + WSL2 (Ubuntu 22.04+), VS Code with the WSL extension,
+[Claude Code](https://claude.com/claude-code), and Bambu Studio installed on the
+Windows side. Full details in [SETUP.md](SETUP.md).
+
+```bash
+git clone --recurse-submodules https://github.com/measuredtwice-3d/printcad.git printcad
+cd printcad
+./setup.sh          # uv, Python env, OpenSCAD nightly, BOSL2, then a self-test
+claude
+```
+
+Then describe what you want: "a wall bracket for a 35 mm curtain rod, two M4
+screws into a stud". Claude creates `parts/<name>/`, builds it, reads the report,
+and fixes what is wrong before showing you anything. [CLAUDE.md](CLAUDE.md) is
+the agent's standing instructions: the workflow, the FDM design rules and the
+traps, each learned on a print that failed. Read it; edit it for your printer.
+
+**Not on Windows?** Building, checking and rendering work on Linux and macOS.
+What does not is the Bambu Studio round trip: printcad drives the Windows install
+from WSL to generate print profiles and to slice multi-colour parts, so
+elsewhere the 3MF carries geometry only and colour parts WARN unverified.
+
+## Use it
+
+```bash
+./cad all l_bracket     # build + check + render
+./cad new shelf_clip    # scaffold a part; --remix <mesh> to start from a download
+./cad probe l_bracket   # measure a built part without rendering it
+./cad web l_bracket     # browser viewer: filament colours, plates, sections
+./cad sweep             # check every part, diff against the committed baseline
+./cad test              # the checker's own regression tests
+```
+
+Outputs land in `out/<part>/`:
+
+| file | |
+|---|---|
+| `part.3mf` | open in Bambu Studio (File → Open Project): geometry plus a full P2S process profile |
+| `report.json` | dimensions, mass, wall thickness, overhangs, bridges, bed contact |
+| `views.png` | two isometric views, front and top, in the filament colours, with scale bars |
+
+The example parts, each a pattern worth copying:
+
+| part | shows |
+|---|---|
+| `colour_knobs` | a colour plan: six filaments, inlays, two plates of four |
+| `cable_arch` | a design changed by its checks: bridge span, hole margins |
+| `l_bracket` | build123d: fillets, edges chosen by geometry, counterbores |
+| `tray` | OpenSCAD with BOSL2 |
+| `gf_bin_2x1x3`, `gf_baseplate_4x2` | gridfinity as nothing but parameters |
+
+## What is checked
+
+Every build is measured, not eyeballed. Always:
+
+- watertight, consistent normals, and where a hole is if there is one
+- body count — a boolean that quietly split apart
+- bounding box against the 256 × 256 × 256 plate; volume, solid-equivalent mass
+- bed contact area — flags parts that will pop off — and whether the part widens
+  right above the bed into a lip the first layer cannot carry
+- overhangs past 45°, split into near-flat bridging and genuinely steep wall
+- wall thickness by paired ray casting, reported with the bounding box of the
+  thin samples so a percentage is a place to look rather than a statistic
+- screw-sized through-holes with less than a diameter of wall to the nearest edge
+- orientation — a part modelled the way it is used rather than the way it prints
+- a surface folded back on itself in a wall, which passes every closed-surface
+  test and still makes the slicer fill a region in
+- narrow openings — engraved text or a slot narrower than the nozzle can leave
+  open (0.45 mm on a 0.4 nozzle), located like the thin walls
+- print settings that say "no supports" over geometry that needs them
+- the same module body defined in two parts, and a gauge that shares no source
+  with the part it tests
+- on a multi-colour part, a real slice in Bambu Studio's CLI, failing unless
+  every plate prints in the planned filaments and every split changes colour
+  on the layer it should
+
+And whatever `parts/<name>/spec.json` declares: overall dimensions, `bodies`,
+`min_wall`, `min_gap`, named solid/void `points`, `openings` (does the feature
+exist at all), `fits` (can the object get in, at every depth), `retains` (does
+it stay in), `slots`, `contacts`.
+
+`./cad sweep` runs all of it over every part and diffs against a committed
+baseline — how a new check or a library fix reaches every part in one command.
+
+The thickness check is a sampled estimate, not a proof; a feature smaller than the
+sample spacing can slip through.
+
+## Multi-colour parts
+
+A part declares its colours in `print.json`, and the 3MF arrives with nothing to
+paint by hand: filaments per object, mixing objects on plates of their own, an
+object cut at a height so its top prints in another colour with one filament
+change, and inlays built as several parts of one object. `./cad check` slices
+the result with Bambu Studio's CLI and reads the G-code back, so a file that
+slices in the wrong colours fails before it reaches the printer. CLAUDE.md has
+the schema, and [`parts/colour_knobs`](parts/colour_knobs) is a worked example:
+four knobs, each a charcoal body with a coloured cap and a white pointer inlaid,
+split over two plates so neither needs more than one AMS.
+
+## Gridfinity
+
+`libs/gridfinity-rebuilt/` is kennetek's generator, driven through the same pipeline.
+A gridfinity part is just parameters — no wrapper file:
+
+```bash
+./cad all gf_bin_2x1x3        # 2x1 bin, 3 height units -> 83.5 x 41.5 x 24.55 mm
+./cad all gf_baseplate_4x2    # 4x2 baseplate -> 168 x 84 mm
+```
+
+To make another size, copy the directory and edit `part.json`:
+
+```json
+{
+  "source": "libs/gridfinity-rebuilt/gridfinity-rebuilt-bins.scad",
+  "params": {"gridx": 3, "gridy": 2, "gridz": 6, "enable_holes": true}
+}
+```
+
+`params` become `-D` overrides on OpenSCAD's top-level variables; anything in the
+customizer section of the source file can be set this way. `enable_holes` adds the
+6 × 2 mm magnet holes in the base.
+
+The bin raises warnings, and it is correct to: gridfinity's base really does
+come to a sub-0.4 mm edge, and the bin really does have ~7% overhang under the
+lip. It prints fine. Treat `warn` as "look at this", not "broken".
+
+## Live 3D viewport
+
+Install the **OCP CAD Viewer** VS Code extension; `.vscode/settings.json` already
+points it at port 3939. Every `./cad build` pushes the model to it at 0.01 mm
+tessellation, so you watch the agent iterate. A push with nothing listening is
+discarded and the build still succeeds; `PRINTCAD_NOVIEW=1` turns it off.
+
+## The preset name in your 3MFs
+
+A built 3MF's presets are named like `0.20mm Standard @BBL P2S - printcad`. The
+suffix has to be there (it makes Studio use the file's settings instead of its
+own), but the words do not. Anyone who opens the file can see them, so if you
+publish 3MFs and would rather they did not name the tool:
+
+```bash
+export PRINTCAD_PRESET_SUFFIX="- custom"    # e.g. in ~/.bashrc
+```
+
+## Publishing your own fork safely
+
+`scripts/guard.py` refuses a commit or push that would publish credentials
+(API keys, tokens, private keys, printer access codes), personal paths, email
+addresses, image metadata (EXIF can carry GPS), model files, or anything on a
+personal denylist (your name, your family's names, your handles). Turn it on
+once per clone:
+
+```bash
+git config core.hooksPath .githooks
+python3 scripts/guard.py --all          # check the tree and history now
+```
+
+The denylist lives at `~/.config/printcad-guard/denylist.txt`, one term per line,
+**outside** the repository: a list of names you do not want published, committed
+to a public repo, publishes them. Commits must use your GitHub noreply address
+(GitHub → Settings → Emails → "Keep my email addresses private"). The hooks can
+be skipped with `--no-verify`, so also turn on GitHub's secret scanning and push
+protection for the repository.
+
+## Credits
+
+[gridfinity-rebuilt-openscad](https://github.com/kennetek/gridfinity-rebuilt-openscad)
+(MIT) as a submodule; [support-fins](https://github.com/gittrahan/support-fins)
+(MIT) vendored in `libs/support-fins/`; bridge-span measurement after
+earthtojake/text-to-cad (MIT); [build123d](https://github.com/gumyr/build123d),
+[OpenSCAD](https://openscad.org), [BOSL2](https://github.com/BelfrySCAD/BOSL2),
+[trimesh](https://trimesh.org), [VTK](https://vtk.org) for the renders;
+[three.js](https://threejs.org) and
+[three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) (both MIT)
+vendored in `libs/three-web/` for the browser viewer.
+
+## Licence
+
+[MIT](LICENSE). Use it, change it, share it, sell what you make with it. The
+vendored `libs/support-fins/` and `libs/three-web/` keep their own MIT licences. Parts you design with
+printcad are yours, under whatever licence you choose.

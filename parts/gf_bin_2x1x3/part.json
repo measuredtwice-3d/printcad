@@ -1,0 +1,12 @@
+{
+  "source": "libs/gridfinity-rebuilt/gridfinity-rebuilt-bins.scad",
+  "params": {
+    "gridx": 2,
+    "gridy": 1,
+    "gridz": 3,
+    "style_lip": 0,
+    "enable_holes": false,
+    "div_base_x": 0,
+    "div_base_y": 0
+  }
+}

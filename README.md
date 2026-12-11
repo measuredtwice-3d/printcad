@@ -49,7 +49,7 @@ l_bracket: PASS
 ```
 
 When something is wrong it says where and what to do about it. The example
-cable arch keeps a flat-topped tunnel as a switch (`ROOF = "flat"`) to show
+cable arch keeps a single wide tunnel as a switch (`CHANNELS = 1`) to show
 this: printed as modelled, that ceiling is a bridge across 28 mm of air.
 
 ```text
@@ -59,11 +59,16 @@ this: printed as modelled, that ceiling is a bridge across 28 mm of air.
          <= 15 mm
 ```
 
-The fix is to peak the roof at 45°, which holds itself up, and check again:
+The last suggestion is the one that keeps the part low: a centre rib, which
+leaves two 12.8 mm bridges, well inside what the P2S lays across air.
 
 <p align="center">
-  <img src="docs/images/before-after.png" alt="The cable arch before and after: on the left the flat tunnel ceiling the check failed, painted red; on the right the peaked 45 degree roof that passes" width="100%">
+  <img src="docs/images/before-after.png" alt="The cable arch before and after: on the left the flat tunnel ceiling the check failed, painted red; on the right the same arch with a centre rib, two short bridges that pass" width="100%">
 </p>
+
+The check still WARNs that 8% of the surface faces down, and says in the same
+line that for a flat ceiling the span decides, not the area. A WARN asks for a
+judgement rather than a fix, and the part's notes record this one.
 
 That one is a demonstration. This one really happened: building the arch, the
 hole-margin check sent the screw holes back three times before they had a full
@@ -135,7 +140,7 @@ The example parts, each a pattern worth copying:
 | part | shows |
 |---|---|
 | `colour_knobs` | a colour plan: six filaments, inlays, two plates of four |
-| `cable_arch` | a design changed by its checks: bridge span, hole margins |
+| `cable_arch` | a design changed by its checks (bridge span, hole margins), and a WARN accepted with a reason |
 | `l_bracket` | build123d: fillets, edges chosen by geometry, counterbores |
 | `tray` | OpenSCAD with BOSL2 |
 | `gf_bin_2x1x3`, `gf_baseplate_4x2` | gridfinity as nothing but parameters |

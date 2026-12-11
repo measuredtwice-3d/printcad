@@ -3,9 +3,9 @@
   examples.png      every example part, front-left isometric, in its filament
                     colours, on a transparent background so it reads in
                     GitHub's light and dark themes
-  before-after.png  cable_arch built with ROOF = "flat", with the ceiling
-                    `./cad check` fails painted red, beside the peaked roof
-                    that passes
+  before-after.png  cable_arch built with CHANNELS = 1, with the ceiling
+                    `./cad check` fails painted red, beside the ribbed arch
+                    that clears it
 
 Build the parts first:
 
@@ -112,7 +112,7 @@ def examples():
 def before_after():
     """The draft as `./cad check` sees it, beside the part that passes."""
     scratch = root / "out" / "cable_arch" / "readme_flat.stl"
-    build._build_scad(root / "parts" / "cable_arch" / "part.scad", scratch, {"ROOF": "flat"})
+    build._build_scad(root / "parts" / "cable_arch" / "part.scad", scratch, {"CHANNELS": 1})
     report = inspect_mesh.inspect(scratch, None)
     worst = report.metrics["bridges"][0]
     span, (_, _, z) = worst["span_mm"], worst["xyz"]
@@ -135,9 +135,9 @@ def before_after():
     box = pair[1].getbbox()
     lo = min(box[1], pair[0].getbbox()[1])
     box = (min(box[0], pair[0].getbbox()[0]), lo, max(box[2], pair[0].getbbox()[2]), box[3])
-    tiles = [(pair[0].crop(box), f"flat roof: FAIL, a {span:.0f} mm bridge", (214, 64, 56, 255)),
-             (pair[1].crop(box), "after: PASS, a 45° roof holds itself", (46, 160, 67, 255))]
-    grid(tiles, 2, 900, 560, IMAGES / "before-after.png")
+    tiles = [(pair[0].crop(box), f"one tunnel: FAIL, a {span:.0f} mm bridge", (214, 64, 56, 255)),
+             (pair[1].crop(box), "with a rib: two 12.8 mm bridges, ok", (46, 160, 67, 255))]
+    grid(tiles, 2, 900, 400, IMAGES / "before-after.png")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 {
- "commit": "03ca5b8",
- "generated": "2026-12-10",
+ "commit": "2680b2e",
+ "generated": "2026-12-11",
  "parts": {
   "cable_arch": {
    "checks": {
@@ -14,7 +14,7 @@
     "material": "pass",
     "narrow openings": "pass",
     "orientation": "pass",
-    "overhangs": "pass",
+    "overhangs": "warn",
     "spec x": "pass",
     "spec y": "pass",
     "spec z": "pass",
@@ -24,18 +24,18 @@
     "bbox_mm": [
      60.0,
      24.0,
-     30.0
+     16.0
     ],
     "bed_contact_mm2": 1408,
     "bodies": 1,
     "degenerate_faces": 0,
-    "faces": 342,
+    "faces": 362,
     "open_edges": 0,
-    "overhang_bridge_mm2": 0,
+    "overhang_bridge_mm2": 614,
     "overhang_wall_mm2": 0,
-    "thickness_p1_mm": 3.0,
+    "thickness_p1_mm": 2.4,
     "thin_fraction": 0.0,
-    "volume_cm3": 31.38,
+    "volume_cm3": 16.89,
     "watertight": true
    },
    "settings": {
@@ -76,7 +76,7 @@
     "textured_plate_temp": "55",
     "wall_loops": "2"
    },
-   "status": "pass"
+   "status": "warn"
   },
   "colour_knobs": {
    "checks": {

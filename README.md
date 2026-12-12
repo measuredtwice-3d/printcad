@@ -83,14 +83,21 @@ in its filament colours:
 
 ## Gallery
 
+Real prints, of other people's models remixed or set up here. Their licences
+keep the files with their designers, so the links go to the originals.
+
 <!--
-Screenshots of parts made with printcad go in docs/gallery/ (see the README
+Photos of parts made with printcad go in docs/gallery/ (see the README
 there), then here as:
+
+| ![name](docs/gallery/name.png) | **[name](MakerWorld model URL)**: one line on what was hard about it |
+-->
 
 | | |
 |---|---|
-| ![name](docs/gallery/name.png) | **[name](MakerWorld model URL)**: one line on what was hard about it |
--->
+| ![Colour-coded knob caps on an M-VAVE FM-1 synth: lilac bodies, blue, green, yellow and red tops on the four track knobs, tan tops on the other four](docs/gallery/fm1-knobs.png) | **FM-1 knob caps**, remixed from Rico2k1's [Sloop Knob Caps](https://makerworld.com/en/models/3414918-sloop-knob-caps-for-the-m-vave-fm-1-sloop-firmware). A colour plan in six filaments over two plates, each track knob matched to its colour on the synth's screen. The designer's dished tops printed as terraces on the first plate, so the tops became flat colour skins over a filled pocket. The bore fit was settled with gauge rings first: one filament left the caps wobbling on the stock knobs, and the slim caps print 0.05 mm tighter than the rest. |
+| ![The synth with its knob caps, sitting in a lilac desk stand at 35 degrees](docs/gallery/fm1-stand.png) | In chilln.'s [FM-1 Stand Lite 35°](https://makerworld.com/en/models/3565205-m-vave-fm-1-stand-lite-35deg), printed unmodified. It found a printcad bug: the first long part built from a downloaded mesh's own frame arrived off the plate, and the Studio slice failed. The fix has its own tests. The 35° tray's overhang WARN was read rather than hidden. Studio itself treats 30° as self-supporting, so the tray prints without supports, as the designer prints it. |
+| ![A lilac cover on the synth, with a raised bump over each knob cap, the four on the right standing on a wavy bar](docs/gallery/fm1-cover-on.png) | **FM-1 cover**, remixed from chilln.'s [FM-1 Front Cover](https://makerworld.com/en/models/3565784-m-vave-fm-1-front-cover). Its knob pockets fit the stock knobs (6.6 mm across), not the caps (up to 15 mm). Each pocket is now the cap's own outline, measured from the cap meshes, plus 0.75 mm, under a 1.6 mm skin. Each group stands on a wavy bar, kept clear of the buttons and the display by points in `spec.json`. A first version with smooth domes was built too, and dropped for looking oversized. |
 
 ## Quick start
 

@@ -1,6 +1,6 @@
 """./cad web — a browser viewer for built parts.
 
-Reads out/<part>/part.3mf (or part.stl), the same file Bambu Studio opens, so
+Reads out/<part>/<part>.3mf (or an older part.3mf/part.stl), the same file Bambu Studio opens, so
 what it shows is what will be sliced: every object, each split/assemble part in
 the filament it prints in, the plates, and the WARN/FAIL locations from
 report.json drawn into the scene as boxes. The page polls for a rebuild and
@@ -236,11 +236,7 @@ def report_locations(report: dict) -> dict:
 
 
 def _built(name: str) -> Path | None:
-    out = build_mod.OUT / name
-    for f in ("part.3mf", "part.stl"):
-        if (out / f).exists():
-            return out / f
-    return None
+    return build_mod.built(name)
 
 
 def list_parts() -> list[dict]:

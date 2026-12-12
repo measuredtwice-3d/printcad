@@ -36,18 +36,15 @@ def _spec(name: str) -> dict | None:
 
 
 def _built_output(name: str) -> Path:
-    """The file to check/view. Every part builds to part.3mf now — it carries
+    """The file to check/view. Every part builds to out/<name>/<name>.3mf — it carries
     the print settings as well as the geometry (lib/print_profile.py), and for
     a multi-object part it is also what keeps the objects independent so
     _inspect_multi's per-object integrity checks still apply.
 
-    part.stl is still accepted so that an out/ directory built before the
-    switch to 3MF keeps working until it is rebuilt."""
-    outdir = build_mod.OUT / name
-    threemf = outdir / "part.3mf"
-    if threemf.exists():
-        return threemf
-    return outdir / "part.stl"
+    An out/ directory built before the rename (part.3mf) or before the switch
+    to 3MF (part.stl) keeps working until it is rebuilt: see build.built().
+    With nothing built, this is the path a build would write."""
+    return build_mod.built(name) or build_mod.output(name)
 
 
 def cmd_build(name: str) -> Path:

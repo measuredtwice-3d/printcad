@@ -53,7 +53,7 @@ def _node() -> str:
 
 
 #: Objects that are themselves sacrificial, and must never be braced. Without
-#: this, a second `./cad fins` run reads the fins baked into part.3mf by the
+#: this, a second `./cad fins` run reads the fins baked into the built 3MF by the
 #: previous run, treats them as part of the model, and braces the braces —
 #: measured: 2 braces/0.68 cm3 became 6 braces/12.54 cm3 on one rebuild, and it
 #: would grow again every time. The generated file is always named "fins".

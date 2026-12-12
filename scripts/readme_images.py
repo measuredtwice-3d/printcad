@@ -95,7 +95,9 @@ def grid(tiles, cols, tw, th, out: Path, label_h=48):
 
 
 def part_bodies(part):
-    return R._load(root / "out" / part / "part.3mf")[0]
+    out = root / "out" / part
+    f = out / f"{part}.3mf"
+    return R._load(f if f.exists() else out / "part.3mf")[0]
 
 
 def examples():

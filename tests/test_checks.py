@@ -749,6 +749,46 @@ def test_a_chain_of_zero_area_stitches_is_split_too():
     assert (mesh.area_faces > inspect_mesh.DEGENERATE_AREA).all()
 
 
+def _cube_with_a_needle_corner(d):
+    """A unit cube whose top-front-right corner (5) has a twin N a distance d
+    inside the top face, fanned in: (4,5,N) is a real triangle, (5,6,N) and
+    (6,...) are needles of near-zero area with one edge 5-N of length ~d.
+    The shape fm1cover's domes left where they cut the designer's dense mesh
+    (2026-12-11): OpenSCAD wrote it closed, at full precision."""
+    v = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
+                  [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1],
+                  [1 - d, d, 1]], float)
+    f = [[0, 2, 1], [0, 3, 2],                       # bottom
+         [4, 8, 7], [8, 6, 7],                       # top, fanned round N (8)
+         [4, 5, 8], [5, 6, 8],                       # the needles' side: 5-N is ~d long
+         [0, 1, 5], [0, 5, 4],
+         [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]]
+    m = trimesh.Trimesh(v, f, process=False)
+    if not m.is_winding_consistent:
+        m.faces = np.asarray(f)[:, ::-1]
+    return m
+
+
+def test_a_needle_triangle_is_collapsed_not_dropped():
+    """fm1cover, 2026-12-11: the domes added to chilln.'s FM-1 cover cut a
+    3-million-face reference, and OpenSCAD wrote the result watertight. Three
+    needle triangles (short edges of 0.24 to 23 nm, area under 1e-9 mm2) were
+    then DROPPED by clean_mesh, which opened the surface and failed the part
+    on 3 boundary edges, a different spot on every rebuild. A degenerate
+    triangle whose shortest edge is far below anything printable is closed by
+    merging that edge's ends, not by deleting the triangle."""
+    raw = _cube_with_a_needle_corner(4e-10)
+    assert raw.is_watertight and raw.is_winding_consistent, "fixture"
+    assert (raw.area_faces <= inspect_mesh.DEGENERATE_AREA).sum() >= 1, "fixture"
+
+    mesh, dropped = inspect_mesh.clean_mesh(raw)
+
+    assert dropped >= 1
+    assert mesh.is_watertight and mesh.is_winding_consistent
+    assert abs(mesh.volume - 1.0) < 1e-6
+    assert (mesh.area_faces > inspect_mesh.DEGENERATE_AREA).all()
+
+
 def test_3mf_carries_no_degenerate_faces(tmp_path):
     """upper_stretcher: eight zero-area triangles with a repeated vertex index.
 

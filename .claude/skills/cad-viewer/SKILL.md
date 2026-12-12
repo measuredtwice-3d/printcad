@@ -17,8 +17,8 @@ fastest way for the two of you to look at the same problem.
 ./cad show <part> [options]
 ```
 
-It reads what `./cad build` already produced — `out/<part>/part.step` for a
-build123d part, falling back to `part.stl` for an OpenSCAD one — so it never
+It reads what `./cad build` already produced — `out/<part>/<part>.step` for a
+build123d part, falling back to the `<part>.3mf` mesh otherwise — so it never
 rebuilds and never changes a file. Safe to run repeatedly.
 
 | option | what it does |

@@ -1,11 +1,11 @@
 ---
 name: print-settings
-description: Choose and write Bambu P2S print settings for a printcad part — layer height, walls, infill, supports, speeds — by intent (prototype, standard, quality, strength) into parts/<name>/print.json, clamped to what the P2S can actually do. Use when a part is about to be printed and the settings matter, when the user says a part is a prototype/needs to be strong/needs to look good, when asked how something should be sliced, or when a check reports a support disagreement.
+description: Choose and write Bambu P2S print settings for a printcad part — layer height, walls, infill, supports, speeds — by intent (prototype, standard, quality, strength) into parts/<name>/print.json, clamped to what the P2S can actually do. Use when a part is about to be printed and the settings matter, when the user says a part is a prototype/needs to be strong/needs to look good, when asked how something should be sliced, when the user names the filament a part will print in (silk needs a slower outer wall), or when a check reports a support disagreement.
 ---
 
 # Choosing print settings for a part
 
-Every `./cad build` writes `out/<part>/part.3mf` carrying a complete P2S slicer
+Every `./cad build` writes `out/<part>/<part>.3mf` carrying a complete P2S slicer
 profile, so a part arrives in Bambu Studio already knowing how it wants to be
 printed. What this skill decides is *which* settings that should be.
 
@@ -39,7 +39,7 @@ most parts should print at it.
 | `quality` | 0.12 | 3 | 15% | gyroid | visible surfaces, fine detail, text |
 | `strength` | 0.20 | 4 | 40% | cubic | load-bearing, anything that would hurt if it snapped |
 
-Reach for `prototype` on the gauge prints CLAUDE.md argues for — a ten-minute
+Reach for `prototype` on the gauge prints the `fit` skill argues for — a ten-minute
 slice of the critical feature. Its job is to answer a fit question, not to be
 kept, and at 0.24 mm it still measures true.
 
@@ -154,6 +154,37 @@ Studio handles once the filament is named.
 `DENSITY` in `lib/cadkit.py` is 1.26 (Bambu's PLA Basic figure) and feeds only
 the report's comparative mass. A part printed in Matte comes out ~5% heavier
 than reported; not worth a second constant.
+
+### Silk: slow the outer wall
+
+**When the user says a part, or one colour of it, prints in a silk filament,
+set the outer wall speed in `print.json` without being asked.** The silk
+presets don't do it for you. `Bambu PLA Silk` and `Silk+ @BBL P2S` cap flow at
+12 mm³/s, but neither sets `outer_wall_speed`, and the clamp still allows
+about 140 mm/s at 0.2 mm. So a silk part keeps `standard`'s 200 mm/s, or
+`quality`'s 60, and loses its shine and the colour split. Bambu's store pages
+give the speed for each line:
+
+| filament | preset to name | `outer_wall_speed` | source |
+|---|---|---|---|
+| PLA Silk Multi-Color (Dual Color and Gradient, e.g. Aurora Purple 13909) | `Bambu PLA Silk @BBL P2S` (Bambu ships no Multi-Color preset; these rolls print on Silk) | `"40"` | product page: "strongly recommended" |
+| PLA Silk+ (e.g. the Candy Red/Green, Gold and Silver rolls) | `Bambu PLA Silk+ @BBL P2S` | `"50"` | product page: "for the best gloss" |
+
+- **The whole part in silk:** `"filament"` plus `"overrides": {"outer_wall_speed": "40"}`.
+- **One colour slot in silk:** give that slot its preset in `colours.filaments`,
+  then slow only the objects printed in it with `object_overrides`
+  (`{"<object>": {"outer_wall_speed": "40"}}`). That way the other colours keep
+  their own speed. A silk colour that comes from a `splits` entry shares its
+  object with the other colour, so both halves get the slower speed.
+- **Never make it faster.** If the intent is already slower (the bookmark
+  frame's 25 mm/s), leave it alone.
+- Say why in `notes` ("Silk Multi-Color: Bambu says 40 mm/s outer wall"), and
+  check the build line shows the speed arrived.
+- printcad can only name stock presets. If the user keeps their own Silk+
+  preset (a cooler plate, no fans for the first layers), mention it when the
+  part is Silk+ on the textured plate.
+- Silk needs drying before use: Bambu says 55 °C for 8 h for Multi-Color. An
+  AMS 2 Pro can do this.
 
 ## Overriding one setting
 
@@ -286,7 +317,7 @@ worth the filament changes are in **`petg-interface.md`** next to this file.
 `./cad check` FAILs a two-material interface that would clog.
 
 `./cad check` warns when a part has genuinely steep overhang but its settings
-say `enable_support=0`. Read the split before acting, as CLAUDE.md says: a large
+say `enable_support=0`. Read the split before acting, as the `checks` skill says: a large
 `overhang_mm2` that is almost entirely `overhang_bridge_mm2` is near-flat
 bridging and prints fine unsupported — the gridfinity base does exactly this.
 Only `overhang_wall_mm2` is a real support case.
@@ -335,7 +366,7 @@ The part's own `overrides` still win over any group.
 ## Multi-colour parts
 
 Colours are print intent too, so they live in the same `print.json`, under
-`"colours"`. CLAUDE.md ("Multi-colour parts declare their colours") has the
+`"colours"`. `colours.md` in this skill has the
 schema; `lib/colours.py` writes it into the 3MF and `parts/spirit_box` is the
 worked example. What matters when choosing settings:
 
@@ -387,9 +418,7 @@ silently discards the file's own*. Established A/B with two files carrying
 identical settings and differing only in the name: the stock name opened with
 Classic walls and no ironing, the suffixed name opened with Arachne and ironing
 exactly as written. `lib/print_profile.py` appends `PRESET_SUFFIX` and sets
-`inherits` to the stock preset, so the file is authoritative. Only the suffix's
-existence matters, not its words: `PRINTCAD_PRESET_SUFFIX="- custom"` names it
-something neutral for a 3MF that will be published.
+`inherits` to the stock preset, so the file is authoritative.
 
 **On a multi-colour part, map the filaments to AMS slots.** The 3MF names each
 filament and its colour, but which tray holds it is the printer's business.
@@ -402,7 +431,7 @@ If a setting is not arriving, check `print_settings_id` carries the suffix, then
 diff the built config against the cached profile:
 
 ```bash
-python -c "import json,zipfile; d=json.loads(zipfile.ZipFile('out/<part>/part.3mf').read('Metadata/project_settings.config')); print(d['print_settings_id'], d.get('wall_generator'))"
+python -c "import json,zipfile; d=json.loads(zipfile.ZipFile('out/<part>/<part>.3mf').read('Metadata/project_settings.config')); print(d['print_settings_id'], d.get('wall_generator'))"
 ```
 
 ## Quoting print time
@@ -446,13 +475,30 @@ If Studio is not installed, the build still produces a valid geometry 3MF and sa
 so; only the settings are missing, and a colour part WARNs that it could not be
 sliced to verify.
 
+## Per-filament values
+
+**Per-filament values come from the filament preset, not from Studio's
+export.** `--export-settings` does not resolve them, even for slot 1. Until
+2026-10-19 every printcad PLA part carried compiled-in defaults:
+- minimum fan 20 % where Bambu PLA says 100 %;
+- the aux fan off where it says 70 %;
+- the overhang fan from 95 % where it says 50 %;
+- the plate at 45 °C where it says 55 °C.
+
+The suffixed preset id makes the file authoritative, so that is what printed.
+`print_profile._apply_presets` now fills every slot from its own preset's
+`inherits` chain. It was checked against a Bambu-saved P2S project with PLA
+Basic and Matte: 110 of 112 per-filament values agree, and the other two are
+formatting and a key no preset defines. Compare against a file Bambu itself
+saved before trusting anything the export says.
+
 ## Don't
 
 - Don't tune settings to make a `./cad check` warning disappear — CLAUDE.md's
   rule about saying why a warning is acceptable applies here too.
 - Don't set `enable_support` on a part whose overhang is all bridge.
 - Don't invent key names. If unsure a key exists, check a generated profile:
-  `python -c "import json,zipfile; print(sorted(json.loads(zipfile.ZipFile('out/<part>/part.3mf').read('Metadata/project_settings.config'))))"`
+  `python -c "import json,zipfile; print(sorted(json.loads(zipfile.ZipFile('out/<part>/<part>.3mf').read('Metadata/project_settings.config'))))"`
 - Don't hand over settings you have not built — the numbers only reach the user
   through `./cad build`.
 - Don't quote a print time you have not sliced, and don't infer one from grams.
@@ -463,5 +509,7 @@ sliced to verify.
   advance). Name the filament and let Studio resolve them.
 - Don't put a `strength` part in PLA Matte without flagging it — half the
   layer-adhesion strength of Basic.
+- Don't print silk at the preset's outer wall speed. Multi-Color gets 40 mm/s
+  and Silk+ gets 50 (see "Silk: slow the outer wall").
 - Don't change layer height without moving the shell layers with it, or the
   solid skin silently changes thickness.

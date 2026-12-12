@@ -116,7 +116,7 @@ def test_fins_land_in_the_model_frame_not_the_plate_frame(tmp_path):
     import fins as fins_mod
 
     name = "dessicant_cartridge_tilt45"
-    built = PROJ / "out" / name / "part.3mf"
+    built = PROJ / "out" / name / f"{name}.3mf"
     if not built.exists():
         pytest.skip(f"{name} not built")
 
@@ -183,7 +183,7 @@ def test_fins_do_not_brace_the_previous_run_s_fins(tmp_path):
     import fins as fins_mod
 
     name = "dessicant_cartridge_tilt45"
-    built = PROJ / "out" / name / "part.3mf"
+    built = PROJ / "out" / name / f"{name}.3mf"
     if not built.exists():
         pytest.skip(f"{name} not built")
 
@@ -206,7 +206,7 @@ def test_fins_stay_a_separate_solid(tmp_path):
     Unioned, they are not sacrificial any more — they are the part, and the
     user carves them off, which is exactly what went wrong on the cartridge.
     """
-    built = PROJ / "out" / "dessicant_cartridge_tilt45" / "part.3mf"
+    built = PROJ / "out" / "dessicant_cartridge_tilt45" / "dessicant_cartridge_tilt45.3mf"
     if not built.exists():
         pytest.skip("not built")
     scene = trimesh.load(str(built), force="scene")

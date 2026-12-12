@@ -28,7 +28,14 @@ A part's print.json may declare a ``colours`` block:
   change by geometry, with exactly one swap.
 * ``paint`` -- whole triangles of an object painted another filament: those
   with their centroid inside any box (model coordinates, as spec.json uses)
-  and, if ``facing`` is given, a normal within 10 degrees of up/down.
+  and, if ``facing`` is given, a normal within 10 degrees of up/down. Or, with
+  ``surface``, those lying on a patch: an STL in the part's folder cut from
+  the part's own surface (parts/halloween_mushroom/segment.py cuts one along
+  the mesh's creases), matched centroid to centroid within ``tol`` mm
+  (default 0.01). A box can only follow a feature square to the axes; a patch
+  follows a spot on a curved cap. Boxes and a surface together paint what is
+  in both. ``offset`` [dx, dy, dz] moves the patch first, for a copy of the
+  object built moved by that much (parts/halloween_mushroom_x6).
 * ``assemble`` -- several objects become the parts of ONE object, each keeping
   its own filament: an inlay. As separate objects, a part laid on another
   reads to the slicer as an unsupported overhang; as parts of one object the
@@ -137,7 +144,7 @@ class Plan:
     objects: dict[str, int] = field(default_factory=dict)   # object -> slot (1-based)
     plates: dict[str, int] = field(default_factory=dict)    # object -> plate (1-based)
     splits: list[dict] = field(default_factory=list)        # {object, above, slot}
-    paint: list[dict] = field(default_factory=list)         # {object, slot, facing, boxes}
+    paint: list[dict] = field(default_factory=list)         # {object, slot, facing, boxes, surface, tol}
     presets: list = field(default_factory=list)             # Bambu preset per slot, or None
     groups: dict[str, list[str]] = field(default_factory=dict)  # one object of these parts
     settings: dict[str, dict] = field(default_factory=dict)     # object -> its own process values
@@ -224,12 +231,18 @@ def parse(block: dict, objects: list[str], where: str = "print.json colours") ->
         if facing not in (None, "up", "down"):
             raise SystemExit(f"{where}: paint facing must be 'up', 'down' or omitted")
         boxes = p.get("boxes") or []
-        if not boxes or any(len(b) != 6 for b in boxes):
-            raise SystemExit(f"{where}: paint needs boxes of [x0, y0, z0, x1, y1, z1]")
+        surface = p.get("surface")
+        if (not boxes and not surface) or any(len(b) != 6 for b in boxes):
+            raise SystemExit(f"{where}: paint needs boxes of [x0, y0, z0, x1, y1, z1], "
+                             "or a surface (a patch STL in the part's folder)")
         if any(x["object"] == o for x in plan.splits):
             raise SystemExit(f"{where}: {o!r} is both split and painted; one or the other")
         plan.paint.append({"object": o, "slot": plan.slot(p["filament"], where),
-                           "facing": facing, "boxes": [[float(v) for v in b] for b in boxes]})
+                           "facing": facing, "boxes": [[float(v) for v in b] for b in boxes],
+                           "surface": surface, "tol": float(p.get("tol", 0.01)),
+                           "offset": [float(v) for v in (p.get("offset") or [0, 0, 0])]})
+        if len(plan.paint[-1]["offset"]) != 3:
+            raise SystemExit(f"{where}: paint offset must be [dx, dy, dz]")
     # "assemble": several objects become the parts of ONE Bambu object, each
     # part in its own filament -- an inlay. As separate objects, a part laid on
     # top of another is an unsupported overhang to the slicer; as parts of one
@@ -269,6 +282,12 @@ def load(part_dir: Path, objects: list[str]) -> Plan | None:
                              "declare one (a single filament is enough)")
         return None
     plan = parse(block, objects, f"{p}: colours")
+    for job in plan.paint:
+        if job.get("surface"):
+            s = Path(part_dir) / job["surface"]
+            if not s.is_file():
+                raise SystemExit(f"{p}: paint surface {job['surface']!r} is not a file in {part_dir}")
+            job["surface"] = str(s)
     # Per-object process values, as Bambu stores them: <metadata> lines in the
     # object's own block of model_settings.config, scalar even where the
     # project-wide value is a list (read off Bambu-saved projects, 2026-10-19).
@@ -428,12 +447,18 @@ def apply(threemf: Path, plan: Plan, cfg: dict) -> dict:
         block = m.group(0)
         code = paint_code(job["slot"])
         count = 0
+        on_patch = _on_surface(block, verts, job) if job.get("surface") else None
+        index = -1
 
         def paint(t: re.Match) -> str:
-            nonlocal count
+            nonlocal count, index
+            index += 1
             a, b, c = (verts[int(t.group(i))] for i in (1, 2, 3))
             cen = [(a[i] + b[i] + c[i]) / 3 for i in range(3)]
-            if not any(all(bx[i] <= cen[i] <= bx[i + 3] for i in range(3)) for bx in job["boxes"]):
+            if on_patch is not None and not on_patch[index]:
+                return t.group(0)
+            if job["boxes"] and not any(all(bx[i] <= cen[i] <= bx[i + 3] for i in range(3))
+                                        for bx in job["boxes"]):
                 return t.group(0)
             if job["facing"]:
                 u = [b[i] - a[i] for i in range(3)]
@@ -454,7 +479,8 @@ def apply(threemf: Path, plan: Plan, cfg: dict) -> dict:
         painted[name] = painted.get(name, 0) + count
         if count == 0:
             raise SystemExit(f"colours: paint on {name!r} selected no triangles — "
-                             "check its boxes are in that object's model coordinates")
+                             "check its boxes, or its surface patch, are in that "
+                             "object's model coordinates")
     # ---- splits: one object, two parts, the upper in another filament
     parts: dict[str, list[tuple[str, str, int]]] = {}    # object -> [(part id, name, slot)]
     for sp in plan.splits:
@@ -517,6 +543,23 @@ def apply(threemf: Path, plan: Plan, cfg: dict) -> dict:
     return {"plates": {n: plan.plate_of(n) for n in ids}, "painted": painted,
             "splits": [(sp["object"], sp["above"], plan.names[sp["slot"] - 1]) for sp in plan.splits],
             "towers": towers}
+
+
+def _on_surface(block: str, verts: list, job: dict) -> list[bool]:
+    """Per triangle of an object's block: does its centroid lie on the job's patch?
+
+    The patch is cut from the same mesh the build exports, so a triangle of it
+    has a centroid matching one of the object's to within float noise; its
+    neighbours' centroids sit a triangle's width away. ``tol`` sits between.
+    """
+    import numpy as np
+    import trimesh
+    from scipy.spatial import cKDTree
+    patch = trimesh.load(job["surface"], force="mesh", process=False)
+    tri = np.array(re.findall(r'<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"', block), dtype=int)
+    cen = np.asarray(verts, dtype=float)[tri].mean(axis=1)
+    dist, _ = cKDTree(patch.triangles_center + np.asarray(job.get("offset") or [0, 0, 0])).query(cen)
+    return list(dist <= job["tol"])
 
 
 def _split(xml: str, ids: dict, sp: dict, plan: Plan) -> tuple[str, list]:
@@ -612,8 +655,16 @@ def gcode_summary(gcode: str) -> dict:
     routine is in place; the start routine's initial load comes before the
     first layer and is not a switch. ``S255`` is the end routine unloading.
     """
-    used, z, switches, time = [], None, [], None
+    used, z, switches, time, grams = [], None, [], None, None
     for line in gcode.splitlines():
+        # Studio's own total, model + purge + prime tower, one entry per filament.
+        # The check once quoted switches x FLUSH_MM3 instead: 22 g, where the
+        # mushroom's G-code said 27.8 g (parts/halloween_mushroom).
+        if grams is None and line.startswith("; total filament weight [g] :"):
+            try:
+                grams = round(sum(float(v) for v in line.split(":", 1)[1].split(",") if v.strip()), 2)
+            except ValueError:
+                pass
         if line.startswith("; filament: "):
             used = [int(v) for v in line[12:].split(",") if v.strip().isdigit()]
         if time is None and "total estimated time:" in line:
@@ -624,7 +675,7 @@ def gcode_summary(gcode: str) -> dict:
         m = re.match(r"^M620 S(\d+)A", line)
         if m and z is not None and m.group(1) != "255":
             switches.append((round(z, 3), int(m.group(1)) + 1))
-    return {"used": used, "switches": switches, "time": time}
+    return {"used": used, "switches": switches, "time": time, "grams": grams}
 
 
 def expected(plan: Plan, cfg: dict) -> dict:
@@ -791,7 +842,10 @@ def check(report, threemf: Path, name: str) -> None:
             parts, many = [], []
             for p in sorted(plates):
                 sw = plates[p]["switches"]
-                notes = ([f"{len(sw)} switches, ~{len(sw) * PURGE_G:.0f} g purged"] if sw else []) \
+                g = plates[p].get("grams")
+                notes = ([f"{len(sw)} switches"] if sw else []) \
+                    + ([f"{g:g} g of filament in all"] if g is not None
+                       else [f"~{len(sw) * PURGE_G:.0f} g purged"] if sw else []) \
                     + ([plates[p]["time"]] if plates[p].get("time") else [])
                 parts.append(f"plate {p} {'+'.join(plan.names[s - 1] for s in plates[p]['used'])}"
                              + (f" ({', '.join(notes)})" if notes else ""))

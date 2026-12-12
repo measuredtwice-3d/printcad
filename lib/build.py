@@ -17,6 +17,40 @@ PROJ = Path(__file__).resolve().parent.parent
 PARTS = PROJ / "parts"
 OUT = PROJ / "out"
 
+# Outputs are named after the part: out/<name>/<name>.3mf. They used to be
+# out/<name>/part.3mf. Fifty files all called part.3mf made a file search
+# useless, and Bambu Studio's recent-projects list showed a column of
+# identical "part" entries. Read these names through output() and built();
+# an out/ directory from before the rename keeps working until it is rebuilt.
+LEGACY_STEM = "part"
+
+
+def output(name: str, suffix: str = ".3mf") -> Path:
+    """Where a build of `name` writes its `suffix` file."""
+    return OUT / name / f"{name}{suffix}"
+
+
+def built(name: str, suffixes: tuple[str, ...] = (".3mf", ".stl")) -> Path | None:
+    """The existing build output for `name`, first by suffix, or None. The
+    part-named file wins; a legacy part.* is read only if no part-named file
+    exists."""
+    outdir = OUT / name
+    for suffix in suffixes:
+        for stem in (name, LEGACY_STEM):
+            p = outdir / f"{stem}{suffix}"
+            if p.exists():
+                return p
+    return None
+
+
+def _remove_stale(name: str) -> None:
+    """Delete an earlier build's outputs, under either naming, so a failed
+    build can never leave an old file standing in for the new one."""
+    outdir = OUT / name
+    for stem in {name, LEGACY_STEM}:
+        for suffix in (".3mf", ".stl", ".step"):
+            (outdir / f"{stem}{suffix}").unlink(missing_ok=True)
+
 # OpenSCAD exits 0 on these, but they mean the built geometry does not match
 # what the source describes. The classic case is a file-scope variable used
 # above its definition: OpenSCAD resolves top-to-bottom, the reference yields
@@ -216,7 +250,7 @@ def _to_3mf(name: str, stl: Path) -> Path:
 
 def build(name: str) -> Path:
     """Build a part, single- or multi-object. Returns the primary output file:
-    part.3mf either way — it carries the part's print settings as well as its
+    out/<name>/<name>.3mf either way — it carries the part's print settings as well as its
     geometry (see lib/print_profile.py), which an STL has no way to do."""
     # A part that carries a measured object (parts/<name>/object.json) gets
     # its generated include refreshed before anything is built from it.
@@ -234,13 +268,8 @@ def build(name: str) -> Path:
     src = source_of(name)
     outdir = OUT / name
     outdir.mkdir(parents=True, exist_ok=True)
-    stl = outdir / "part.stl"
-
-    if stl.exists():
-        stl.unlink()
-    stale_3mf = outdir / "part.3mf"
-    if stale_3mf.exists():
-        stale_3mf.unlink()
+    stl = output(name, ".stl")
+    _remove_stale(name)
 
     # Parts normally live under the repo, but the test suite points PARTS at a
     # scratch directory; a path outside PROJ is shown as-is.
@@ -277,7 +306,7 @@ def build(name: str) -> Path:
 
 
 def _build_multi(name: str, objects: list[dict]) -> Path:
-    """Build several independent solids and assemble them into one part.3mf.
+    """Build several independent solids and assemble them into one 3MF.
 
     Each entry in "objects" is {"name": ..., "source": <relative .scad path>,
     "params": {...}}, built the same way a single-source part.json build is —
@@ -296,7 +325,8 @@ def _build_multi(name: str, objects: list[dict]) -> Path:
     d = part_dir(name)
     outdir = OUT / name
     outdir.mkdir(parents=True, exist_ok=True)
-    threemf = outdir / "part.3mf"
+    threemf = output(name)
+    _remove_stale(name)
 
     print(f"build {name}  <- {len(objects)} object(s) in part.json")
 
@@ -352,10 +382,7 @@ def _build_multi(name: str, objects: list[dict]) -> Path:
     # carries the print settings. A flattened part.stl used to be written
     # alongside it as a plain drag-into-Bambu-Studio file, but it silently
     # unioned touching objects and could carry no settings, so it was the
-    # wrong file to hand over. Remove a stale one from an earlier build.
-    stale = outdir / "part.stl"
-    if stale.exists():
-        stale.unlink()
+    # wrong file to hand over. _remove_stale above has cleared any left behind.
 
     with stage("print settings"):
         _attach_settings(name, threemf)

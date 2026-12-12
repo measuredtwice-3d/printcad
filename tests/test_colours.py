@@ -267,9 +267,68 @@ def test_paint_that_selects_nothing_is_refused(tmp_path):
         colours.apply(path, plan, cfg)
 
 
+def _surface_plan(tmp_path, patch):
+    stl = tmp_path / "patch.stl"
+    patch.export(str(stl))
+    return colours.parse({
+        "filaments": {"grey": "#8E9089", "orange": "#F98C36"},
+        "paint": [{"object": "A", "filament": "orange", "surface": str(stl)}]}, ["A", "B", "C"])
+
+
+def test_paint_by_surface_patch_paints_exactly_the_patch(tmp_path):
+    """A spot on a curved cap is no box: paint follows a patch cut from the
+    part's own surface (parts/halloween_mushroom). Here, A's +X face."""
+    path, _, cfg = _three_object_3mf(tmp_path)
+    a = trimesh.creation.box(bounds=[[-30, -10, 0], [-10, 10, 10]])
+    face = a.submesh([np.where(a.face_normals[:, 0] > 0.99)[0]], append=True)
+    plan = _surface_plan(tmp_path, face)
+    done = colours.apply(path, plan, cfg)
+    with zipfile.ZipFile(path) as z:
+        xml = z.read("3D/3dmodel.model").decode()
+    block = re.search(r'<object id="\d+" name="A".*?</object>', xml, re.S).group(0)
+    verts = np.array(re.findall(r'<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"', block), float)
+    painted = [verts[[int(v) for v in t]] for t in
+               re.findall(r'<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"\s+paint_color="8"', block)]
+    assert done["painted"]["A"] == len(painted) == 2
+    assert all(np.allclose(t[:, 0], -10) for t in painted), "only the +X face, nothing beside it"
+
+
+def test_paint_by_surface_follows_a_moved_copy(tmp_path):
+    """B is A moved 40 mm in x. A's +X face, offset by 40, paints B's."""
+    path, _, cfg = _three_object_3mf(tmp_path)
+    a = trimesh.creation.box(bounds=[[-30, -10, 0], [-10, 10, 10]])
+    face = a.submesh([np.where(a.face_normals[:, 0] > 0.99)[0]], append=True)
+    stl = tmp_path / "patch.stl"
+    face.export(str(stl))
+    plan = colours.parse({
+        "filaments": {"grey": "#8E9089", "orange": "#F98C36"},
+        "paint": [{"object": "B", "filament": "orange", "surface": str(stl),
+                   "offset": [40, 0, 0]}]}, ["A", "B", "C"])
+    done = colours.apply(path, plan, cfg)
+    assert done["painted"]["B"] == 2
+    plan.paint[0]["offset"] = [0, 0, 0]
+    path, _, cfg = _three_object_3mf(tmp_path)
+    with pytest.raises(SystemExit, match="selected no triangles"):
+        colours.apply(path, plan, cfg)
+
+
+def test_paint_by_a_surface_that_misses_is_refused(tmp_path):
+    path, _, cfg = _three_object_3mf(tmp_path)
+    plan = _surface_plan(tmp_path, trimesh.creation.box(bounds=[[100, 100, 100], [101, 101, 101]]))
+    with pytest.raises(SystemExit, match="selected no triangles"):
+        colours.apply(path, plan, cfg)
+
+
+def test_paint_needs_boxes_or_a_surface():
+    with pytest.raises(SystemExit, match="or a surface"):
+        colours.parse({"filaments": {"grey": "#8E9089", "orange": "#F98C36"},
+                       "paint": [{"object": "A", "filament": "orange"}]}, ["A"])
+
+
 # ---- reading a slice back --------------------------------------------------
 
-GCODE = """; filament: 1,3
+GCODE = """; total filament weight [g] : 14.06,7.33,6.41
+; filament: 1,3
 ; model printing time: 41m 2s; total estimated time: 47m 10s
 M620 S0A   ; the start routine's first load, before any layer
 ; Z_HEIGHT: 0.2
@@ -283,7 +342,7 @@ M620 S255
 
 def test_gcode_summary_reads_a_p2s_plate():
     s = colours.gcode_summary(GCODE)
-    assert s == {"used": [1, 3], "switches": [(2.4, 3)], "time": "47m 10s"}
+    assert s == {"used": [1, 3], "switches": [(2.4, 3)], "time": "47m 10s", "grams": 27.8}
 
 
 def test_object_overrides_go_in_that_objects_block(tmp_path):

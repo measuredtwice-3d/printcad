@@ -414,12 +414,57 @@ def clean_mesh(raw: trimesh.Trimesh) -> tuple[trimesh.Trimesh, int]:
     if not dropped:
         return raw, 0
     mesh = _split_t_junctions(raw, ~keep & ~repeated)
+    mesh = _collapse_needles(mesh)
     keep = (mesh.area_faces > DEGENERATE_AREA) & ~(
         (mesh.faces[:, 0] == mesh.faces[:, 1]) | (mesh.faces[:, 1] == mesh.faces[:, 2])
         | (mesh.faces[:, 0] == mesh.faces[:, 2]))
     mesh.update_faces(keep)
     mesh.remove_unreferenced_vertices()
     return mesh, dropped
+
+
+# A degenerate triangle whose shortest edge is under this is a NEEDLE: its two
+# close corners are one point that float arithmetic split. 0.1 micron, 40x
+# under the 4 micron sliver gap upper_stretcher's test keeps open.
+NEEDLE_EDGE = 1e-4               # mm
+
+
+def _collapse_needles(mesh: trimesh.Trimesh) -> trimesh.Trimesh:
+    """Merge the two ends of each remaining degenerate triangle's shortest
+    edge, when that edge is under NEEDLE_EDGE, so the triangle (and the one
+    across that edge) drops out with a repeated corner and the surface stays
+    closed. fm1cover's domes cut a 3-million-face reference, and OpenSCAD
+    wrote it watertight with three needles in it (short edges 0.24-23 nm);
+    deleting them opened 3 boundary edges and failed the part (2026-12-11).
+    The T-junction pass runs first: a stitch has no short edge, and is split."""
+    faces = np.asarray(mesh.faces)
+    rep = (faces[:, 0] == faces[:, 1]) | (faces[:, 1] == faces[:, 2]) | (faces[:, 0] == faces[:, 2])
+    bad = np.flatnonzero((mesh.area_faces <= DEGENERATE_AREA) & ~rep)
+    if not len(bad):
+        return mesh
+    verts = np.asarray(mesh.vertices)
+    parent = np.arange(len(verts))
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    merged = False
+    for fi in bad:
+        f = faces[fi]
+        lens = [np.linalg.norm(verts[f[(k + 1) % 3]] - verts[f[k]]) for k in range(3)]
+        k = int(np.argmin(lens))
+        if lens[k] >= NEEDLE_EDGE:
+            continue
+        a, b = root(f[k]), root(f[(k + 1) % 3])
+        if a != b:
+            parent[max(a, b)] = min(a, b)
+            merged = True
+    if not merged:
+        return mesh
+    remap = np.array([root(i) for i in range(len(verts))])
+    return trimesh.Trimesh(verts.copy(), remap[faces], process=False)
 
 
 # How far off its long edge a zero-area triangle's middle corner may sit and

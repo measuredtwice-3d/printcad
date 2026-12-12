@@ -77,7 +77,7 @@ be attached to WSL, not running natively on Windows against a network path. If t
 panel stays blank, that is usually why — see `.claude/skills/cad-viewer/`.
 
 **Slicing stays on Windows.** WSL has no printer access. The loop ends at
-`out/<part>/part.3mf`, carrying the geometry and a full P2S profile; open it in
+`out/<part>/<part>.3mf`, carrying the geometry and a full P2S profile; open it in
 Bambu Studio on the Windows side with File → Open Project (dragging it onto an
 open project keeps that project's settings). From WSL,
 `explorer.exe .` opens the current folder in Windows Explorer.

@@ -115,8 +115,12 @@ claude
 Then describe what you want: "a wall bracket for a 35 mm curtain rod, two M4
 screws into a stud". Claude creates `parts/<name>/`, builds it, reads the report,
 and fixes what is wrong before showing you anything. [CLAUDE.md](CLAUDE.md) is
-the agent's standing instructions: the workflow, the FDM design rules and the
-traps, each learned on a print that failed. Read it; edit it for your printer.
+the agent's standing instructions: the workflow and the rules that apply to
+every task. The detail (FDM design rules, fitting real objects, remixing,
+print settings, reading the checks) is in skills under
+[`.claude/skills/`](.claude/skills), which Claude loads only when the work
+needs them. Each trap in them was learned on a print that failed. Read them;
+edit them for your printer.
 
 **Not on Windows?** Building, checking and rendering work on Linux and macOS.
 What does not is the Bambu Studio round trip: printcad drives the Windows install
@@ -138,7 +142,7 @@ Outputs land in `out/<part>/`:
 
 | file | |
 |---|---|
-| `part.3mf` | open in Bambu Studio (File → Open Project): geometry plus a full P2S process profile |
+| `<part>.3mf` | open in Bambu Studio (File → Open Project): geometry plus a full P2S process profile |
 | `report.json` | dimensions, mass, wall thickness, overhangs, bridges, bed contact |
 | `views.png` | two isometric views, front and top, in the filament colours, with scale bars |
 
@@ -193,10 +197,15 @@ sample spacing can slip through.
 A part declares its colours in `print.json`, and the 3MF arrives with nothing to
 paint by hand: filaments per object, mixing objects on plates of their own, an
 object cut at a height so its top prints in another colour with one filament
-change, and inlays built as several parts of one object. `./cad check` slices
+change, inlays built as several parts of one object, and paint on the
+triangles of a feature: a box, or a patch cut from the part's own surface, so
+the spots on a downloaded mushroom's curved cap can be coloured by their
+outline. `./cad check` slices
 the result with Bambu Studio's CLI and reads the G-code back, so a file that
-slices in the wrong colours fails before it reaches the printer. CLAUDE.md has
-the schema, and [`parts/colour_knobs`](parts/colour_knobs) is a worked example:
+slices in the wrong colours fails before it reaches the printer, and it reports
+what the plate really costs: switches, Studio's own filament total, time. The
+schema is in the print-settings skill's
+[`colours.md`](.claude/skills/print-settings/colours.md), and [`parts/colour_knobs`](parts/colour_knobs) is a worked example:
 four knobs, each a charcoal body with a coloured cap and a white pointer inlaid,
 split over two plates so neither needs more than one AMS.
 

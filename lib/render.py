@@ -342,7 +342,7 @@ def _sheet(views, dims, title: str, note: str, png: Path) -> None:
 
 
 def render(src: Path, png: Path, title: str | None = None) -> Path:
-    """Draw `src` (a built part.3mf, or an STL) to `png`."""
+    """Draw `src` (a built <name>.3mf, or an STL) to `png`."""
     src, png = Path(src), Path(png)
     title = title or src.parent.name
     try:

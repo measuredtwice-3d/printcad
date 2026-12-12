@@ -42,11 +42,19 @@ def _out() -> Path:
 def load(name: str) -> Loaded:
     """Prefer the STEP if a part opted into one: it is real B-rep, imports in
     milliseconds and sections cleanly. Otherwise fall back to the mesh —
-    part.3mf, which every part now builds (see build.py); it reads back as one
+    out/<name>/<name>.3mf, which every part now builds (see build.py); it reads back as one
     flattened shape here, since sectioning/cropping do not care that it was
     built from more than one object."""
     outdir = _out() / name
-    step, stl, threemf = outdir / "part.step", outdir / "part.stl", outdir / "part.3mf"
+
+    def find(suffix: str) -> Path:
+        # Part-named first, then the legacy part.* name (see build.output).
+        for stem in (name, "part"):
+            if (outdir / f"{stem}{suffix}").exists():
+                return outdir / f"{stem}{suffix}"
+        return outdir / f"{name}{suffix}"
+
+    step, stl, threemf = find(".step"), find(".stl"), find(".3mf")
 
     if step.exists():
         from build123d import import_step

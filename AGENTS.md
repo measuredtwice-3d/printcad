@@ -17,8 +17,8 @@ Run these yourself; stop and hand over to the human only where marked.
    exits 1 while anything required is missing. Run the fixes, then doctor
    again, until it exits 0. `WARN` lines are optional (Node.js only matters
    for `./cad fins`).
-3. Verify: `./cad test` (the regression tests) and `./cad all l_bracket`, which
-   should end `l_bracket: PASS` and write `out/l_bracket/l_bracket.3mf`.
+3. Verify: `./cad test` (the regression tests) and `./cad all tray`, which
+   should end `tray: PASS` and write `out/tray/tray.3mf`.
 
 **Human, if they print from Windows:** Bambu Studio installed on Windows is
 what they open the 3MF in. printcad finds it from WSL and uses a Linux engine

@@ -163,9 +163,10 @@ fi
 
 # --- self test -------------------------------------------------------------
 say "Self test"
-./cad build l_bracket >/dev/null && echo "  build123d OK  (l_bracket)"
+.venv/bin/python -c 'from build123d import Box; assert Box(1, 1, 1).volume > 0.99' \
+    && echo "  build123d OK"
 ./cad build tray      >/dev/null && echo "  OpenSCAD   OK  (tray)"
-./cad check l_bracket | head -3
+./cad check tray | head -3
 
 say "Doctor"
 status=0

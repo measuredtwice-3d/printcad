@@ -88,12 +88,13 @@ fails a part that will not fit the plate, so a wrong bed size gives false failur
 
 ## The example parts
 
-`parts/` holds seven worked examples: `l_bracket` (build123d), `tray`
-(OpenSCAD), a gridfinity bin and baseplate that are nothing but parameters in
-`part.json`, `colour_knobs` (a six-filament colour plan), `cable_arch` (a
-design its checks changed) and `dragon_egg` (a two-part egg with a twist lock,
-whose `process/PROCESS.md` records the whole design conversation). `setup.sh` self-tests against the first two, so keep
-those. Your own parts go alongside them; `./cad new <name>` scaffolds one.
+`parts/` holds five worked examples: `tray` (OpenSCAD with BOSL2), a
+gridfinity bin and baseplate that are nothing but parameters in `part.json`,
+`colour_knobs` (a six-filament colour plan) and `dragon_egg` (a two-part egg
+with a twist lock, whose `process/PROCESS.md` records the whole design
+conversation). `setup.sh` self-tests against `tray`, so keep it. Your own
+parts go alongside them; `./cad new <name>` scaffolds one, in build123d or
+OpenSCAD.
 
 ## Gotchas
 

@@ -27,6 +27,8 @@ Tested with Bambu Studio 02.09.02.65.
 - README leads with remixing downloaded models, the gallery beside it, and the
   dragon egg's design conversation. It opens on six real parts made with
   printcad instead of the demo parts, and shows two real `views.png` sheets.
+- The `l_bracket` and `cable_arch` examples are gone. `setup.sh` checks
+  build123d directly and self-tests against `tray`.
 - New example part `dragon_egg`: a two-part scaled egg with a collision-tested
   twist lock, and its full design record in `process/PROCESS.md`.
 

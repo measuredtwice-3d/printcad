@@ -826,7 +826,7 @@ def test_3mf_carries_no_degenerate_faces(tmp_path):
     assert abs(shape.volume - 1000.0) < 1.0
 
 
-def test_profile_cache_expires_when_printcad_changes(tmp_path, monkeypatch):
+def test_profile_cache_expires_when_printcad_changes(studio_profiles, tmp_path, monkeypatch):
     """elefant_foot_compensation was added to _corrections and the cached
     profile kept serving 0 until out/.profiles was deleted by hand: the
     fingerprint covered Bambu Studio's version and nothing of ours.
@@ -1386,6 +1386,9 @@ def _pipeline(tmp_parts, monkeypatch, tmp_path, name="cube_scad"):
     """Build a fixture part through the real pipeline with only Bambu Studio
     stubbed out — every correction, the suffix, the plate offset and the ZIP
     rewrite run exactly as they do for a real part."""
+    from conftest import require_studio_profiles
+
+    require_studio_profiles()
     import json as _json
 
     import build

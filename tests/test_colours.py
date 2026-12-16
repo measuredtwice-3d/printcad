@@ -398,7 +398,7 @@ def test_compare_names_each_way_a_slice_can_be_wrong():
 
 # ---- end to end ------------------------------------------------------------
 
-def test_pipeline_builds_a_colour_part(tmp_parts, monkeypatch, tmp_path):
+def test_pipeline_builds_a_colour_part(studio_profiles, tmp_parts, monkeypatch, tmp_path):
     """Through build.py with only Studio stubbed: the profile is asked for
     every slot, widened, and the plan lands in the 3MF."""
     part = tmp_parts / "colour_pair"

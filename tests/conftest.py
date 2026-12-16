@@ -34,6 +34,23 @@ def openscad() -> str:
     return exe
 
 
+def require_studio_profiles() -> None:
+    """Skip a test that reads Bambu Studio's preset files when none are installed.
+
+    Without Studio printcad still builds (geometry-only 3MFs), so ./cad test
+    must skip these, not fail them: 14 failed on a machine with no Studio.
+    """
+    import print_profile
+
+    if print_profile.profiles_dir() is None:
+        pytest.skip("needs Bambu Studio's preset files; none installed (see ./cad doctor)")
+
+
+@pytest.fixture
+def studio_profiles() -> None:
+    require_studio_profiles()
+
+
 @pytest.fixture
 def tmp_parts(tmp_path, monkeypatch) -> Path:
     """A scratch copy of tests/fixtures/parts with build.PARTS / build.OUT

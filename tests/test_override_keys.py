@@ -33,12 +33,12 @@ def _profile_keys() -> set[str]:
     return set(base_profile(DEFAULT_PROCESS, DEFAULT_FILAMENT))
 
 
-def test_the_orca_key_is_not_a_bambu_key():
+def test_the_orca_key_is_not_a_bambu_key(studio_profiles):
     """The specific key that shipped. If Bambu ever adds it, this test tells us."""
     assert "slow_down_for_curled_perimeters" not in _profile_keys()
 
 
-def test_bambus_real_overhang_slowdown_keys_exist():
+def test_bambus_real_overhang_slowdown_keys_exist(studio_profiles):
     """What should have been used instead -- so the test documents the fix."""
     keys = _profile_keys()
     for k in ("enable_overhang_speed", "overhang_1_4_speed", "overhang_4_4_speed",
@@ -46,7 +46,7 @@ def test_bambus_real_overhang_slowdown_keys_exist():
         assert k in keys, f"{k} missing from the resolved profile"
 
 
-def test_unknown_override_keys_are_reported():
+def test_unknown_override_keys_are_reported(studio_profiles):
     """The guard itself: an invented key must be named, a real one must pass."""
     from lib.print_intent import unknown_override_keys
 
@@ -58,7 +58,7 @@ def test_unknown_override_keys_are_reported():
     assert unknown_override_keys({"outer_wall_speed": "60"}, known) == []
 
 
-def test_no_part_ships_an_unknown_override_key():
+def test_no_part_ships_an_unknown_override_key(studio_profiles):
     """Sweep every part -- this is what stops the next one going out silently."""
     from pathlib import Path
     from lib.print_intent import unknown_override_keys

@@ -34,7 +34,7 @@ def test_suffix_from_env(monkeypatch):
     _reload(monkeypatch, None)
 
 
-def test_cached_profile_under_old_suffix_is_regenerated(monkeypatch, tmp_path):
+def test_cached_profile_under_old_suffix_is_regenerated(studio_profiles, monkeypatch, tmp_path):
     """The suffix is baked into the cached ids; serving a profile cached
     under " - printcad" after switching would ship the old name."""
     pp = _reload(monkeypatch, None)

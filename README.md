@@ -46,8 +46,6 @@ What printcad does with a download:
   or paint on a patch of the model's own surface, proven by a real slice.
 - **Re-checks what the designer's printer forgave:** bridge spans, overhangs,
   thin walls and folded surfaces, on your printer and your nozzle.
-- **Keeps their files theirs.** Downloaded models stay out of git, and the
-  publish guard refuses them; the designer's name and link go in the part's notes.
 
 ### Real prints
 
@@ -387,9 +385,15 @@ lip. It prints fine. Treat `warn` as "look at this", not "broken".
 
 ## Seeing the model
 
-`views.png` (written by `./cad all` and `./cad view`) is the everyday view, and
-`./cad web <part>` opens a browser viewer of the built 3MF: filament colours,
-plates, sections, measuring, and where each WARN is.
+`./cad web <part>` opens a browser viewer of the built 3MF, the same file
+Bambu Studio will slice: every object in its filament colour, the plates,
+section cuts, measuring between two points, and each WARN or FAIL from the
+check listed beside the model and boxed where it is. It reloads itself after
+every build, keeping the camera.
+
+<p align="center">
+  <img src="docs/images/web-viewer.png" alt="The ./cad web viewer showing the dragon egg's two halves on a grid, with a side panel: display and section controls, the two objects, and the check's two overhang WARNs with 13 checks passing" width="90%">
+</p>
 
 Optionally, the **OCP CAD Viewer** VS Code extension shows a live model while
 the agent works: `.vscode/settings.json` already points it at port 3939, and

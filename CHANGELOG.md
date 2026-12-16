@@ -8,10 +8,15 @@ tested on ([STUDIO-VERSIONS.md](STUDIO-VERSIONS.md)).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-16
+
+Tested with Bambu Studio 02.09.02.65.
+
 - Security: upgrades Pillow to 13.0.0, certifi, urllib3 and the OCP CAD Viewer
   (4.4.0), which drops tornado and Werkzeug altogether. Run `uv sync` after
   updating. The VS Code extension should be 4.4.0 too. The browser-only viewer
-  is now a separate package: see the README.
+  is now a separate package:
+  `uv run --with ocp-viewer python -m ocp_viewer --port 3939`.
 - `./cad build` finds the OpenSCAD snapshot in `~/.local/bin` even when a
   shell leaves it off PATH (it used to fall back to Ubuntu's 2021.01 and grind
   through CGAL for minutes), and warns when the OpenSCAD it runs has no

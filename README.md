@@ -116,9 +116,28 @@ alignment dots now sit on a petal's centre line, checked on the mesh.
 
 > Couldn't actually see a difference between the full scales or shallow scales.
 
-So A: the same look, with half the overhang. The egg is one of the example
-parts (`./cad all dragon_egg`), and every prompt, measurement and render along
-the way is in its [design record](parts/dragon_egg/process/PROCESS.md).
+So A: the same look, with half the overhang.
+
+> just above that collar, it looks like there is a blank space [...] it
+> might need another like half row of scales generating on the top half of
+> the egg.
+
+**Caught in the slicer, before the first print.** Rendered assembled and
+locked, the egg had a plain belt above the petals. The top's first row of
+scales started 8 mm above the band, and the petals only reach 12 mm past the
+seam. That row now sits on the band's edge, with 33 scales, the same as the
+crown. It is turned so that, once the top is twisted to lock, each scale sits
+in the notch between two petal tips. Its roots are trimmed at 50° where they
+meet the band, because a flat trim left 64 mm² of ledge over air. The
+collision test was run again: still no contact going on or twisting to lock.
+
+<p align="center">
+  <img src="docs/images/dragon-egg/seam-before-after.png" alt="The assembled egg around the seam, before and after: on the left a plain band shows between the petal tips and the top's first scales; on the right the top's first row comes down into the notches between the petals" width="100%">
+</p>
+
+The egg is one of the example parts (`./cad all dragon_egg`), and every prompt,
+measurement and render along the way is in its
+[design record](parts/dragon_egg/process/PROCESS.md).
 
 <p align="center">
   <img src="docs/images/dragon-egg/final.png" alt="The finished dragon egg: a scaled bottom half with a crown of petals, and a pointed scaled top, side by side" width="70%">

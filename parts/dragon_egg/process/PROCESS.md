@@ -137,3 +137,32 @@ than the old plain band. The scales now run to the bed, fading to ~0.9 mm
 of relief at the bottom.
 
 ![shallow scales to the base](04-shallow-scales-to-base.png)
+
+## 9. A gap above the band
+
+Spotted in the slicer, on the top half, before the first print:
+
+> just above that collar, it looks like there is a blank space, like a flat
+> space that should have scale. So I'm worried that if we put the two halves
+> together, the bottom petals might not cover up the space there. So it might
+> need another like half row of scales generating on the top half of the egg.
+
+Rendered assembled and locked, the worry was right. The top's first row
+started 8 mm above the band, but the petal tips reach only 12 mm past the
+seam. That left a plain belt round the egg, plus the band showing in the
+notches between the petal tips.
+
+The first row now sits 4 mm above the band's return. It has 33 scales, as
+many as the crown, turned by the 25° twist so that each one sits in a notch
+between two petal tips once the top is locked. A first try at 6 mm barely
+changed the look. At 2 mm the roots were cut flat at the band and looked
+square. The cut at the band's edge flares out at 50°. Cut flat, it left
+64 mm² of ledge facing the bed, since the top prints rim-down. Now the top
+half has no overhang at all.
+
+The collision test was run again: no contact on the way down or through
+the twist, and it stops at −27° and +2°, as before. (A scratch harness that
+loads `egg.scad` with `use <>` must set `$fn = 160`. It is not inherited,
+and the coarse socket shows a false 0.9 mm³ overlap at each lug.)
+
+![the top's first row fills the seam](05-top-first-row-fills-the-seam.png)

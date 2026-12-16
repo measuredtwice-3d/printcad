@@ -279,7 +279,8 @@ module scale_local(len, wid, f = 1) {
 
 // Rows of scales over one half. th is the ellipse parameter angle:
 // z = a sin(th), r = b cos(th); the tangent and normal follow from it.
-module scales(a, b, th0, th1) {
+// n0 / phi0 apply to the first row only (see scale_ring).
+module scales(a, b, th0, th1, n0 = 0, phi0 = 0) {
     n_rows = floor(abs(th1 - th0) / row_deg) + 1;
     for (i = [0:n_rows - 1]) {
         th = th0 + sign(th1 - th0) * i * row_deg;
@@ -289,7 +290,8 @@ module scales(a, b, th0, th1) {
         tl = sqrt(pow(b * sin(th), 2) + pow(a * cos(th), 2));
         dr = -b * sin(th) / tl;   dz = a * cos(th) / tl;
         nr =  a * cos(th) / tl;   nz = b * sin(th) / tl;
-        scale_ring(r, z, dr, dz, nr, nz, i, f = relief_at(z));
+        scale_ring(r, z, dr, dz, nr, nz, i, f = relief_at(z),
+                   n0 = i == 0 ? n0 : 0, phi0 = i == 0 ? phi0 : 0);
     }
 }
 
@@ -303,12 +305,13 @@ function base_row_z() = base_style == 0 ? 14 : 2.5;
 
 // One row of scales round the axis at (r, z), tangent (dr, dz) up the
 // meridian, outward normal (nr, nz); odd rows offset half a pitch.
-module scale_ring(r, z, dr, dz, nr, nz, i, len_max = 13, f = 1) {
-    n  = max(5, floor(2 * PI * r / scale_pitch));
+// n0 > 0 forces the count; phi0 turns the whole row.
+module scale_ring(r, z, dr, dz, nr, nz, i, len_max = 13, f = 1, n0 = 0, phi0 = 0) {
+    n  = n0 > 0 ? n0 : max(5, floor(2 * PI * r / scale_pitch));
     wid = 2 * PI * r / n * 1.2;
     len = min(len_max, 1.6 * wid);
     for (k = [0:n - 1]) {
-        phi = (k + (i % 2) * 0.5) * 360 / n;
+        phi = phi0 + (k + (i % 2) * 0.5) * 360 / n;
         c = cos(phi); s = sin(phi);
         multmatrix([[dr * c, -s, nr * c, r * c],
                     [dr * s,  c, nr * s, r * s],
@@ -354,21 +357,38 @@ module bottom() {
     }
 }
 
-top_th0 = asin((band_h + band_inset + 8) / a_hi_o);
+// The top's first row sits right on the band's edge, with as many scales as
+// the crown, turned so that once locked (the top turned twist_deg clockwise)
+// each one sits in the notch between two petal tips. Its roots fill the
+// notches above the tips. Started 8 mm above the band, it left a plain belt
+// round the egg above the petals (user, 2026-12-16).
+top_row0_up = 4;   // first row's centre above the band's return
+top_th0 = asin((band_h + band_inset + top_row0_up) / a_hi_o);
 top_th1 = asin(t_tan(a_hi_o, b_out)) - 2;
 
 module top() {
     union() {
         shell_top();
-        intersection() {
-            union() {   // intersection() takes every child: rows grouped first
-                // rows start above the band: the lowest row's root fairing
-                // reaches ~8 mm below its centre
-                scales(a_hi_o, b_out, top_th0, top_th1);
-                scales_cone(a_hi_o, b_out,
-                            floor((top_th1 - top_th0) / row_deg));
+        difference() {
+            intersection() {
+                union() {   // intersection() takes every child: rows grouped first
+                    scales(a_hi_o, b_out, top_th0, top_th1,
+                           n0 = crown_n, phi0 = twist_deg);
+                    scales_cone(a_hi_o, b_out,
+                                floor((top_th1 - top_th0) / row_deg));
+                }
+                translate([-200, -200, 0]) cube([400, 400, 200]);   // the lowest scales stand on the bed
             }
-            translate([-200, -200, 0]) cube([400, 400, 200]);   // the lowest scales stand on the bed
+            // the first row's roots must not stand on the band: the petals
+            // slide past it. Above the band the cut flares out at 50 deg, so
+            // the clipped roots get a chamfered underside: a flat cut left
+            // 64 mm2 of ledge facing the bed (the top prints rim-down).
+            let(zt = band_h + band_inset + 0.01)
+            rotate_extrude() polygon(concat(
+                [for (i = [0:40]) let(z = -0.01 + (zt + 0.01) * i / 40)
+                    [r_band(z), z]],
+                [[r_band(zt) + 10, zt + 12], [b_out + 30, zt + 12],
+                 [b_out + 30, -0.01]]));
         }
     }
 }

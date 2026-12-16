@@ -66,6 +66,17 @@ checked against the profile numerically, not assumed.
   curve, because following the curve inward made the tips catch the top's
   rim as it went on (5 mm³ in the collision test). The downloaded eggs'
   petals flare outward for the same reason.
+- **The top's first scale row sits on the band's edge** (centre 4 mm
+  above the band's return), with 33 scales, as many as the crown. It is
+  turned so that, once locked (top twisted 25°), each scale sits in the
+  notch between two petal tips. The rows used to start 8 mm higher, and
+  the assembled egg had a plain belt above the petals; the user spotted it
+  in the slicer before the first print (2026-12-16). Where the roots reach
+  the band they are cut by a 50° flare, not flat: a flat cut left 64 mm²
+  of ledge facing the bed. Collision test redone: still no contact going on
+  or twisting to lock, and it stops at −27° / +2°. (In a scratch harness
+  that loads egg.scad with `use <>`, set `$fn = 160`. It is not inherited,
+  and the coarse socket shows a false 0.9 mm³ overlap at each lug.)
 - **Pointed top.** An elliptical dome put ~2400 mm² of >45° overhang on
   the cavity ceiling. Both downloaded eggs have the same ceiling. Here the
   profile carries on as a 45° cone once the ellipse gets flatter than that,
@@ -85,10 +96,10 @@ checked against the profile numerically, not assumed.
 
 ## The check
 
-- **WARN overhang 170 mm² / support agreement:** 69 mm² at 50–55° and
+- **WARN overhang 166 mm² / support agreement:** 69 mm² at 50–55° and
   80 mm² at 55–60°, on the roots of the shallow scales 2–3.5 mm above the
-  bed, plus 17 mm² at 60–70° there and ~2 mm² on the crown. The roots are
-  ≤1 mm proud and sit right on the first layers. It prints unsupported in
-  PLA; supports would scar every scale above them.
+  bed, plus 17 mm² at 60–70° there and ~2 mm² on the crown, all on the
+  bottom half; the top has none. The roots are ≤1 mm proud and sit
+  right on the first layers. It prints unsupported in PLA; supports would scar every scale above them.
 - The narrow-openings WARN from the dots (petal creases at seam + 3) went
   away when the crown became a real scale row and the pitch moved to 10.4.

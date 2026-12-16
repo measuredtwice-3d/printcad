@@ -1,5 +1,5 @@
 {
- "commit": "b0889d0",
+ "commit": "8c76f0f",
  "generated": "2026-12-16",
  "parts": {
   "cable_arch": {
@@ -299,7 +299,7 @@
    },
    "metrics": {
     "bbox_mm": [
-     232.34,
+     232.72,
      115.62,
      104.33
     ],
@@ -312,11 +312,11 @@
     "egg_top_degenerate_faces": 0,
     "egg_top_open_edges": 0,
     "egg_top_watertight": true,
-    "overhang_bridge_mm2": 1,
-    "overhang_wall_mm2": 170,
-    "thickness_p1_mm": 1.78,
+    "overhang_bridge_mm2": 0,
+    "overhang_wall_mm2": 166,
+    "thickness_p1_mm": 1.75,
     "thin_fraction": 0.0,
-    "volume_cm3": 265.34
+    "volume_cm3": 268.04
    },
    "settings": {
     "curr_bed_type": "Textured PEI Plate",

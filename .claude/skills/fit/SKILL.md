@@ -43,6 +43,14 @@ wall on the closed end of a slot and would have validated nothing.
 have left an unfiltered hole through the middle of a solar filter. Use photos to work
 out what to ask about; never let one drive a dimension.
 
+**A caliper that wasn't zeroed is wrong by the same amount on every reading**
+(outside jaws, inside jaws, depth rod), so when one number turns out wrong,
+the rest from that session are suspect too. The cheap cross-check is the
+photos' proportions: they can't give a size, but a ratio between two calipered
+numbers that the photo contradicts is a question to ask before the gauge.
+`wreath_hanger`'s first gauge was built on 11.2 / 14.3 for faces that were
+26 / 30; the photo ratio already disagreed (2026-12-13).
+
 **Trace for shape, caliper for size.** A photo read a microscope's base as
 circular; calipers said oval. Modelled as a true ellipse it was still wrong — a
 diagonal caliper read 119.5 mm where the ellipse implied 125.7, so the real base
@@ -105,5 +113,10 @@ A part can be dimensionally perfect and still be one you cannot use.
   plate in a 59.6 mm seat does not go in; 59.0 mm does.
 - **A locating seat for a real object gets +1.0 mm per side.** Tight enough to
   be "correct" is how `micro_tray` v1 became scrap.
+- **...but not between two faces the part rests on.** A hanger stepping over a
+  door top rests on two surfaces 20 mm apart. Play in that step lifts one span
+  off its surface: 21 for 20 floated the upper span 1 mm and put 3.2 mm under
+  the frame instead of 2.2 (`parts/wreath_hanger`, 2026-12-13). Play goes
+  where it's room around the object, not into a stack of resting faces.
 
 Clearance numbers for holes and mating printed parts are in the `fdm-design` skill.

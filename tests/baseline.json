@@ -1,6 +1,6 @@
 {
- "commit": "2680b2e",
- "generated": "2026-12-11",
+ "commit": "c567092",
+ "generated": "2026-12-16",
  "parts": {
   "cable_arch": {
    "checks": {
@@ -50,17 +50,20 @@
     "flush_multiplier": "1",
     "gap_infill_speed": [
      "250",
+     "250",
      "250"
     ],
     "hot_plate_temp": "55",
     "inner_wall_speed": [
      "300",
+     "600",
      "600"
     ],
     "layer_height": "0.2",
     "nozzle_temperature": "220",
     "outer_wall_speed": [
      "200",
+     "500",
      "500"
     ],
     "overhang_fan_threshold": "50%",
@@ -70,6 +73,7 @@
     "sparse_infill_pattern": "gyroid",
     "sparse_infill_speed": [
      "270",
+     "600",
      "600"
     ],
     "support_interface_filament": "0",
@@ -212,6 +216,7 @@
     "flush_multiplier": "1",
     "gap_infill_speed": [
      "230",
+     "230",
      "230"
     ],
     "hot_plate_temp": [
@@ -223,6 +228,7 @@
      "55"
     ],
     "inner_wall_speed": [
+     "150",
      "150",
      "150"
     ],
@@ -256,6 +262,7 @@
     "sparse_infill_density": "15%",
     "sparse_infill_pattern": "gyroid",
     "sparse_infill_speed": [
+     "180",
      "180",
      "180"
     ],
@@ -320,17 +327,20 @@
     "flush_multiplier": "1",
     "gap_infill_speed": [
      "250",
+     "250",
      "250"
     ],
     "hot_plate_temp": "55",
     "inner_wall_speed": [
      "300",
+     "600",
      "600"
     ],
     "layer_height": "0.2",
     "nozzle_temperature": "220",
     "outer_wall_speed": [
      "200",
+     "500",
      "500"
     ],
     "overhang_fan_threshold": "50%",
@@ -340,6 +350,7 @@
     "sparse_infill_pattern": "gyroid",
     "sparse_infill_speed": [
      "270",
+     "600",
      "600"
     ],
     "support_interface_filament": "0",
@@ -396,17 +407,20 @@
     "flush_multiplier": "1",
     "gap_infill_speed": [
      "250",
+     "250",
      "250"
     ],
     "hot_plate_temp": "55",
     "inner_wall_speed": [
      "300",
+     "600",
      "600"
     ],
     "layer_height": "0.2",
     "nozzle_temperature": "220",
     "outer_wall_speed": [
      "200",
+     "500",
      "500"
     ],
     "overhang_fan_threshold": "50%",
@@ -416,6 +430,7 @@
     "sparse_infill_pattern": "gyroid",
     "sparse_infill_speed": [
      "270",
+     "600",
      "600"
     ],
     "support_interface_filament": "0",
@@ -471,17 +486,20 @@
     "flush_multiplier": "1",
     "gap_infill_speed": [
      "250",
+     "250",
      "250"
     ],
     "hot_plate_temp": "55",
     "inner_wall_speed": [
      "300",
+     "600",
      "600"
     ],
     "layer_height": "0.2",
     "nozzle_temperature": "220",
     "outer_wall_speed": [
      "200",
+     "500",
      "500"
     ],
     "overhang_fan_threshold": "50%",
@@ -491,6 +509,7 @@
     "sparse_infill_pattern": "gyroid",
     "sparse_infill_speed": [
      "270",
+     "600",
      "600"
     ],
     "support_interface_filament": "0",
@@ -547,17 +566,20 @@
     "flush_multiplier": "1",
     "gap_infill_speed": [
      "250",
+     "250",
      "250"
     ],
     "hot_plate_temp": "55",
     "inner_wall_speed": [
      "300",
+     "600",
      "600"
     ],
     "layer_height": "0.2",
     "nozzle_temperature": "220",
     "outer_wall_speed": [
      "200",
+     "500",
      "500"
     ],
     "overhang_fan_threshold": "50%",
@@ -567,6 +589,7 @@
     "sparse_infill_pattern": "gyroid",
     "sparse_infill_speed": [
      "270",
+     "600",
      "600"
     ],
     "support_interface_filament": "0",

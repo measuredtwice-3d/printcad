@@ -242,6 +242,35 @@ slow it down. Never quote a speed to the user without checking it against
 Thinner layers raise that ceiling (less material per mm), which is why `quality`
 can afford detail without being as slow as it looks.
 
+## Standard or High Flow hotend
+
+Every 3MF names its hotend in `nozzle_volume_type`, and each filament's values
+are that hotend's half of Bambu's pairs (`print_profile._select_volume_type`).
+The hotend is read from Studio's own record, `nozzle_volume_types` in
+`BambuStudio.conf` (found under `/mnt/c/Users/*`, `$WIN_USER` first), per
+machine preset, from the printer's own report or the choice in Studio's Prepare
+tab: a 0.4 may be Standard or **High Flow**; the 0.2 is always Standard (Bambu
+makes no 0.2 High Flow). With no record, Standard.
+`PRINTCAD_NOZZLE_VOLUME=standard` or `high flow` overrides it for one build.
+The file ends in a `# MD5 checksum` line, so read it with
+`print_profile.read_studio_conf`, never plain `json.loads`: until 2026-12-16
+that parse failed silently and the record was never read.
+
+- **Why it matters:** until 2026-12-15 every 3MF said Standard. Studio opened
+  it on the wrong hotend, and switching to High Flow made Studio drop the
+  file's own filament (`... - printcad`) for the stock preset, losing every
+  filament override (seen on crystal_dragon: 225 °C back to 220).
+- **What differs:** PLA Basic melts 21 mm³/s on Standard, 40 on High Flow;
+  Matte 22/40 and flow ratio 1.01/0.98; Bambu's process speeds are
+  200–300/500–600 mm/s. Silk is 7.5 or 12 on both. Proven by Studio slice:
+  `yoto_label_jig_1colour` 1 h 15 m 32 s Standard, 1 h 10 m 40 s High Flow.
+- **The order of a pair** is in `fdm_filament_template_direct_dual`, pulled
+  in by `include`; `fdm_filament_common` says Standard alone, so read the
+  template first (`_included_variants`).
+- **Not changed:** `print_intent`'s flow ceiling stays at the Standard 21
+  mm³/s, so the speeds printcad sets itself are clamped conservatively.
+  Speeds it leaves alone are Bambu's High Flow ones.
+
 ## Printing on the 0.2 mm nozzle
 
 A part chooses its nozzle in `print.json`: `"nozzle": 0.2`. The default is 0.4.

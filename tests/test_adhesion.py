@@ -40,9 +40,13 @@ def test_adhesion_true_is_fans_and_first_layer(tmp_parts, profiles):
 
     for k, v in print_intent.ADHESION_FANS.items():
         assert overrides[k] == v
-    # Bambu's own P2S 0.4 chain; the export carries 0.4 and 105.
+    # Bambu's own P2S 0.4 chain; the export carries 0.4 and 105. One speed per
+    # extruder variant: two on Studio 2.7, three on 2.9 (E3D High Flow).
     assert overrides["initial_layer_line_width"] == "0.5"
-    assert overrides["initial_layer_infill_speed"] == ["50", "50"]
+    assert set(overrides["initial_layer_infill_speed"]) == {"50"}
+    # 2.9 split first-layer infill into its own width; the export says 0.
+    if "initial_layer_infill_line_width" in print_profile.process_preset(print_profile.DEFAULT_PROCESS):
+        assert overrides["initial_layer_infill_line_width"] == "0.5"
     assert "brim_type" not in overrides, "a brim has to be cut off; it is asked for by name"
     assert any(n.startswith("adhesion:") for n in notes)
 
@@ -52,7 +56,7 @@ def test_first_layer_follows_the_nozzle(tmp_parts, profiles):
     _, overrides, *_ = _resolve(tmp_parts, {"nozzle": 0.2, "adhesion": {"first_layer": True}})
 
     assert overrides["initial_layer_line_width"] == "0.25"
-    assert overrides["initial_layer_infill_speed"] == ["40", "40"]
+    assert set(overrides["initial_layer_infill_speed"]) == {"40"}
     assert "close_fan_the_first_x_layers" not in overrides
 
 
@@ -97,6 +101,18 @@ def test_merge_gives_every_slot_a_one_entry_value():
     assert base["per_slot"] == ["1", "1", "1"], "merge must not write through"
 
 
+def test_merge_pads_a_two_variant_override_for_studio_29():
+    """Studio 2.9 added a third P2S extruder variant (E3D High Flow). A part's
+    ["20", "25"] written for 2.7's Standard/High Flow pair would land one entry
+    short; it is padded with its last (High Flow) value, as Bambu's presets do.
+    A list as long as or longer than the one it replaces is left alone."""
+    base = {"speed": ["50", "60", "60"], "pair": ["1", "2"]}
+    out = print_intent.merge(base, {"speed": ["20", "25"], "pair": ["3", "4", "5"]})
+
+    assert out["speed"] == ["20", "25", "25"]
+    assert out["pair"] == ["3", "4", "5"]
+
+
 def test_adhesion_reaches_the_file(tmp_parts, tmp_path, monkeypatch, openscad, profiles):
     (tmp_parts / "cube_scad" / "print.json").write_text(json.dumps(
         {"adhesion": {"fans": True, "first_layer": True, "brim": 5}}))
@@ -106,6 +122,8 @@ def test_adhesion_reaches_the_file(tmp_parts, tmp_path, monkeypatch, openscad, p
     assert cfg["close_fan_the_first_x_layers"] == ["3"]
     assert cfg["first_x_layer_fan_speed"] == ["0"]
     assert cfg["initial_layer_line_width"] == "0.5"
+    if "initial_layer_infill_line_width" in cfg:
+        assert cfg["initial_layer_infill_line_width"] == "0.5"
     assert (cfg["brim_type"], cfg["brim_width"], cfg["brim_object_gap"]) == \
         ("outer_only", "5", "0.1")
 

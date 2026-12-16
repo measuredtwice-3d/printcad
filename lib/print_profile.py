@@ -206,6 +206,12 @@ def _run_studio(args: list[str], workdir: Path) -> subprocess.CompletedProcess:
     through ``cmd.exe /c`` inline fails to parse, because the paths contain
     spaces and the nested quoting does not survive. Writing a .bat into a
     Windows-visible directory and running that is what actually works.
+
+    The .bat is named by its full Windows path, never its bare name: with
+    ``NoDefaultCurrentDirectoryInExePath`` set (Claude Code on Windows sets
+    it, and WSL passes it to cmd.exe), cmd does not look in the current
+    directory, so a bare name was "not recognized" and every uncached
+    profile silently became a geometry-only 3MF.
     """
     root = studio_root()
     if root is None:
@@ -221,7 +227,7 @@ def _run_studio(args: list[str], workdir: Path) -> subprocess.CompletedProcess:
         "echo EXITCODE=%ERRORLEVEL%\r\n"
     )
     return subprocess.run(
-        ["cmd.exe", "/c", bat.name],
+        ["cmd.exe", "/c", _win_path(bat)],
         cwd=workdir, capture_output=True, text=True, timeout=600,
     )
 
@@ -425,7 +431,114 @@ _PRESET_META = frozenset({
 })
 
 
-def _apply_presets(cfg: dict, filaments: list[str]) -> dict:
+# Studio's own settings file. None: look for it under /mnt/c/Users (see
+# studio_conf); tests point it at a file of their own.
+STUDIO_CONF: Path | None = None
+HIGH_FLOW, STANDARD = "High Flow", "Standard"
+
+
+def _windows_users() -> list[Path]:
+    """Windows profile folders as WSL sees them: $WIN_USER's first, then the rest."""
+    users = Path("/mnt/c/Users")
+    out = [users / os.environ["WIN_USER"]] if os.environ.get("WIN_USER") else []
+    try:
+        out += [p for p in sorted(users.iterdir())
+                if p.name not in ("Default", "Default User", "Public", "All Users")]
+    except OSError:
+        pass
+    return out
+
+
+def studio_conf() -> Path | None:
+    """BambuStudio.conf, Studio's record of the user's choices, or None."""
+    if STUDIO_CONF is not None:
+        return STUDIO_CONF
+    for base in _windows_users():
+        f = base / "AppData" / "Roaming" / "BambuStudio" / "BambuStudio.conf"
+        if f.is_file():
+            return f
+    return None
+
+
+def read_studio_conf(path: Path) -> dict:
+    """BambuStudio.conf as a dict.
+
+    It is JSON followed by a ``# MD5 checksum ...`` line, so a plain
+    json.loads fails on every real file. Until 2026-12-16 that failure was
+    swallowed and the hotend record was never actually read: the defaults
+    just happened to match the printer it was written on.
+    """
+    text = "\n".join(l for l in path.read_text(encoding="utf-8").splitlines()
+                     if not l.lstrip().startswith("#"))
+    return json.loads(text)
+
+
+def nozzle_volume_type(printer: str) -> str:
+    """Standard or High Flow: the hotend this printer preset last had fitted.
+
+    Studio remembers it per machine preset in BambuStudio.conf
+    (``nozzle_volume_types``), from the printer's own report or the user's
+    choice in the Prepare tab. printcad wrote Standard into every 3MF until
+    2026-12-15, so on a P2S running High Flow each part opened asking for the
+    wrong hotend. ``PRINTCAD_NOZZLE_VOLUME`` (``standard`` / ``high flow``)
+    overrides the record. With no record, Standard: Studio's own assumption,
+    and the only hotend Bambu makes for the 0.2 mm nozzle.
+    """
+    env = os.environ.get("PRINTCAD_NOZZLE_VOLUME", "").strip().lower()
+    if env:
+        return HIGH_FLOW if env.replace("_", " ").startswith("high") else STANDARD
+    conf = studio_conf()
+    if conf is not None:
+        try:
+            v = read_studio_conf(conf).get("nozzle_volume_types", {}).get(printer)
+            if v in (HIGH_FLOW, STANDARD):
+                return v
+        except (OSError, ValueError):
+            pass
+    return STANDARD
+
+
+def _select_volume_type(cfg: dict, filaments: list[str], volume: str) -> dict:
+    """Label the profile for ``volume``'s hotend, with each filament's values for it.
+
+    Bambu's P2S presets hold a pair wherever the hotends differ, Standard
+    then High Flow (``fdm_filament_template_direct_dual``): PLA Basic melts
+    21 mm3/s on Standard and 40 on High Flow, Matte also changes flow ratio
+    and cut retraction. printcad keeps one entry per filament (Studio saves
+    two, one per hotend) and says which hotend that entry is for in
+    ``filament_extruder_variant``. Process speeds stay as Bambu's pairs and
+    Studio picks the half for the hotend in ``nozzle_volume_type``.
+    """
+    variant = f"Direct Drive {volume}"
+    cfg = dict(cfg)
+    n = max(1, len(filaments))
+    cfg["nozzle_volume_type"] = [volume]
+    cfg["filament_extruder_variant"] = [variant] * n
+    if volume == HIGH_FLOW:
+        cfg["extruder_nozzle_stats"] = [f"{HIGH_FLOW}#1"]
+        cfg = _apply_presets(cfg, filaments, variant)
+    return cfg
+
+
+def _included_variants(preset: dict) -> list[str]:
+    """The hotend order a preset's pairs follow, from the template it ``include``s.
+
+    Bambu's P2S filament presets don't say it themselves: the order lives in
+    ``fdm_filament_template_direct_dual``, pulled in by ``include``, which
+    ``filament_preset`` (an ``inherits`` walk) does not follow.
+    """
+    prof = profiles_dir()
+    for inc in preset.get("include") or []:
+        f = prof / "filament" / f"{inc}.json" if prof else None
+        if f is not None and f.exists():
+            v = json.loads(f.read_text()).get("filament_extruder_variant")
+            if v:
+                return list(v)
+    return []
+
+
+def _apply_presets(cfg: dict, filaments: list[str],
+                   variant: str = "Direct Drive Standard") -> dict:
     """Every per-filament value, for every slot, from that slot's own preset.
 
     ``--export-settings`` does not resolve them, not even for slot 1. Against
@@ -440,27 +553,42 @@ def _apply_presets(cfg: dict, filaments: list[str]) -> dict:
     multi-colour part with different presets per slot (PLA Matte beside
     Silk+) needs the same thing per slot.
 
-    Any key a filament preset defines is a per-filament key. Lists one entry
-    long are widened first; a key whose list is some other length (one entry
-    per filament per nozzle variant, in Bambu's own files) is left alone. A
-    preset holding one value per nozzle variant gives its first, the
-    "Direct Drive Standard" entry, which is the one printcad's layout carries.
+    Any key a filament preset defines is a per-filament key. A list shorter
+    than the filament count is padded first (with its last entry), then every
+    slot takes its own preset's value; a longer list (one entry per filament
+    per nozzle variant, in Bambu's own files) is left alone. Short lists other
+    than one entry are a Studio export quirk: six filaments loaded, and
+    slow_down_layer_time and filament_flush_temp came back two long, so until
+    2026-12-16 slots 3-6 printed with slot 1's value (fm1_knobs' Silk slot
+    with Matte's layer time, in 2.7 and 2.9 alike). A
+    preset holding one value per nozzle variant gives the entry for
+    ``variant``, found by its place in the preset's own
+    ``filament_extruder_variant`` (Standard, then High Flow).
     """
     n = len(filaments)
     cfg = dict(cfg)
     for i, name in enumerate(filaments):
         preset = filament_preset(name)
+        # The include is applied on the leaf, over fdm_filament_common's lone
+        # "Direct Drive Standard", so its order wins when there is one.
+        order = _included_variants(preset) or preset.get("filament_extruder_variant") or []
+        at = order.index(variant) if variant in order else 0
         for k, v in preset.items():
             if k in _PRESET_META or k not in cfg:
                 continue
             cur = cfg[k]
             if not isinstance(cur, list):
                 continue
-            if len(cur) == 1 and n > 1:
-                cur = cur * n
+            if 0 < len(cur) < n:
+                cur = list(cur) + [cur[-1]] * (n - len(cur))
             if len(cur) != n:
                 continue
-            val = v[0] if isinstance(v, list) and v else v
+            if k == "filament_extruder_variant":
+                continue
+            if isinstance(v, list) and v:
+                val = v[at] if len(v) == len(order) and at < len(v) else v[0]
+            else:
+                val = v
             if isinstance(val, (list, dict)):
                 continue
             cur = list(cur)
@@ -566,6 +694,10 @@ def base_profile(process: str = DEFAULT_PROCESS,
         stem += f"__{filament2}"
     for f in extra:
         stem += f"__{f}"
+    volume = nozzle_volume_type(printer)
+    if volume != STANDARD:
+        # Standard keeps its old key, so those cached profiles stay valid.
+        stem += f"__{volume}"
     key = stem.replace(" ", "_").replace("/", "_")
     # A file name is 255 bytes. Seven 0.2-nozzle colour presets made 297, and
     # the build died in os.stat; a long key keeps its head and hashes the rest.
@@ -587,8 +719,11 @@ def base_profile(process: str = DEFAULT_PROCESS,
         print("  [info] Bambu Studio or printcad changed since this profile "
               "was cached — regenerating")
 
-    cfg = _finalise(_export_from_studio(process, filament, filament2, extra, printer),
-                    process, fingerprint, printer)
+    filaments = [filament] + ([filament2] if filament2 else []) + list(extra)
+    cfg = _select_volume_type(
+        _export_from_studio(process, filament, filament2, extra, printer),
+        filaments, volume)
+    cfg = _finalise(cfg, process, fingerprint, printer)
     cached.write_text(json.dumps(cfg, indent=2))
     return cfg
 
@@ -697,15 +832,7 @@ def _win_visible_tmp() -> str:
     Windows cannot reach WSL's /tmp, so the scratch directory for a Studio run
     has to live on the Windows side.
     """
-    users = Path("/mnt/c/Users")
-    candidates = []
-    if os.environ.get("WIN_USER"):
-        candidates.append(users / os.environ["WIN_USER"])
-    # Skip the profiles Windows keeps but nobody can write to.
-    candidates += [p for p in sorted(users.glob("*"))
-                   if p.name not in ("Default", "Default User", "Public", "All Users")]
-
-    for base in candidates:
+    for base in _windows_users():
         d = base / "AppData" / "Local" / "Temp" / "printcad"
         try:
             d.mkdir(parents=True, exist_ok=True)

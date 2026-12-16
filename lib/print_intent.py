@@ -31,7 +31,11 @@ PROJ = Path(__file__).resolve().parent.parent
 NOZZLE = 0.4
 MIN_LAYER = 0.08
 MAX_LAYER = 0.28               # 0.7 * nozzle; Studio rejects thicker
-MAX_SPEED_XY = 600.0           # mm/s, machine_max_speed_x/y
+# mm/s, machine_max_speed_x/y: 600 in Studio 2.7's P2S profile, 1000 in 2.9's.
+# The flow ceiling below is lower at any practical layer height, and Studio
+# clamps to the loaded machine's own limit when slicing, so this only stops a
+# typo; it follows the version printcad is tested on (STUDIO-VERSIONS).
+MAX_SPEED_XY = 1000.0
 MAX_ACCEL = 20000.0            # mm/s^2
 
 # The real ceiling on speed for PLA is not the motion system but how fast the
@@ -497,6 +501,10 @@ def _apply_adhesion(name: str, want, process: str,
         chain = print_profile.process_preset(process)
     if groups.get("first_layer"):
         overrides["initial_layer_line_width"] = chain["initial_layer_line_width"]
+        # Studio 2.9 split first-layer infill into its own width; the export
+        # carries 0 for it, and initial_layer_line_width no longer covers it.
+        if "initial_layer_infill_line_width" in chain:
+            overrides["initial_layer_infill_line_width"] = chain["initial_layer_infill_line_width"]
         overrides["initial_layer_infill_speed"] = chain["initial_layer_speed"]
         notes.append(f"adhesion: first layer in {chain['initial_layer_line_width']} mm "
                      f"lines, infill at {_first(chain['initial_layer_speed'])} mm/s")
@@ -517,13 +525,20 @@ def merge(settings: dict, overrides: dict) -> dict:
     A one-entry list is one value for each entry of the list it replaces: per
     filament on a colour part, per extruder variant on a P2S speed. Written as
     given it leaves the other slots short, which is what made slot 2 print only
-    at top surfaces (colours.widen). Anything else is written exactly as given.
+    at top surfaces (colours.widen).
+
+    A longer list that is still SHORTER than the one it replaces is padded with
+    its own last entry. Studio 2.9 gave the P2S a third extruder variant (E3D
+    High Flow, after Standard and High Flow), so a part written for 2.7's two
+    (crucifix_double's ["20", "20"]) would otherwise land one entry short; the
+    E3D hotend takes the High Flow value, as Bambu's own 2.9 presets do.
+    Anything else is written exactly as given.
     """
     out = dict(settings)
     for k, v in overrides.items():
         cur = out.get(k)
-        if isinstance(v, list) and len(v) == 1 and isinstance(cur, list) and len(cur) > 1:
-            v = v * len(cur)
+        if isinstance(v, list) and v and isinstance(cur, list) and 1 <= len(v) < len(cur):
+            v = list(v) + [v[-1]] * (len(cur) - len(v))
         out[k] = v
     return out
 

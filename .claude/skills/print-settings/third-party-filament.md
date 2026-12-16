@@ -100,6 +100,42 @@ exports `1` for one filament and `0.98` for two, neither matching the `0.95`
 in `Generic PETG @base`, and the rule producing those is not understood. Do not
 override a value whose mechanism you cannot explain.
 
+### SUNLU Silk PLA+ Tri-Color 1.75 mm (2026-12-15)
+
+Sold in several colourways (e.g. Red/Yellow/Green, Blue/Green/Purple) —
+coextruded, so one preset covers them all; colour is set per AMS slot.
+
+Off the label: **205–215 °C at 50–100 mm/s, 215–230 °C at 100–200 mm/s**,
+bed 50–60 °C, spool good to 70 °C.
+
+A Studio user preset on `Generic PLA Silk @BBL P2S` can hold these values for
+printing by hand, but printcad can't name a user preset, so a part states the
+same differences itself:
+
+```json
+{
+  "filament": "Generic PLA Silk @BBL P2S",
+  "overrides": {"outer_wall_speed": "40"},
+  "filament_overrides": {
+    "nozzle_temperature": ["225"],
+    "nozzle_temperature_initial_layer": ["225"],
+    "textured_plate_temp": ["60"],
+    "textured_plate_temp_initial_layer": ["60"]
+  }
+}
+```
+
+| key | value | why |
+|---|---|---|
+| `nozzle_temperature` | `225` | Chosen for gloss: silk shines more when hotter, so the upper band. The label's speed bands describe how fast the hotend can melt, not a ceiling for slow walls. 225 keeps 5 °C under the label's 230 max for stringing margin. Was 215 (the slow band) until 2026-12-15. |
+| `nozzle_temperature_initial_layer` | `225` | Same as the rest of the print, inside the label's 205–230. |
+| `textured_plate_temp` | `60` | The label's maximum: the most first-layer grip the roll allows, worth having in a cold room. |
+| `outer_wall_speed` | `40` | Generic Silk's own description says 40–60 for gloss. Slower also keeps the tri-colour split clean. |
+
+The 7.5 mm³/s flow cap is left alone. Nothing shows this roll melts faster.
+There's no 0.2 nozzle variant of Generic PLA Silk, so these rolls print on
+the 0.4 only. No temperature tower has been run yet. If it strings or overhangs droop, step down to 220 before changing anything else. If it's still dull, try 230 (the label max).
+
 ## Cautions for PETG generally
 
 - **`filament_metal_stickiness` is `High`** on every PETG in Bambu's chain.

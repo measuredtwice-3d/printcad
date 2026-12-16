@@ -89,8 +89,20 @@ PLATE_GAP = 1 / 5
 # slice ("Failed slicing the model"). close_additional_fan_first_x_layers and
 # additional_fan_full_speed_layer were added 2026-11-13: one entry per filament
 # in five Bambu-saved P2S projects of 2-4 filaments, and the P2S layer_change
-# template indexes both by current_filament_id.
-PER_FILAMENT = frozenset({
+# template indexes both by current_filament_id. The six in PER_FILAMENT_29 came
+# with Studio 2.9 (2026-12-16): new keys in the P2S filament presets with no
+# filament_ prefix, exported as one-entry lists (a diff of the 2.7 and 2.9
+# preset trees). The second row: one entry per filament in a six-filament
+# project saved by Studio 2.9.2.65 itself (2026-12-16), though no filament
+# preset defines them, so per_filament_keys() can't find them in the presets.
+PER_FILAMENT_29 = frozenset({
+    "effect_plate_temp", "effect_plate_temp_initial_layer", "fins_extrude_safe_temp",
+    "impact_strength_z", "override_process_overhang_speed", "pre_start_fan_time",
+    "close_optional_fan_first_x_layers", "first_x_layer_optional_fan_speed",
+    "first_x_layer_part_fan_speed", "ironing_fan_speed", "min_temperature_when_ec",
+    "optional_cooling_fan_speed", "optional_fan_full_speed_layer",
+})
+PER_FILAMENT = PER_FILAMENT_29 | frozenset({
     "activate_air_filtration", "additional_cooling_fan_speed",
     "additional_fan_full_speed_layer", "chamber_temperatures",
     "close_additional_fan_first_x_layers",
@@ -334,6 +346,31 @@ def plate_origin(plate: int, n_plates: int, bed_x: float, bed_y: float) -> tuple
     return col * bed_x * (1 + PLATE_GAP), -row * bed_y * (1 + PLATE_GAP)
 
 
+_preset_keys_cache: frozenset | None = None
+
+
+def per_filament_keys() -> frozenset:
+    """Every key Studio holds one value per filament for.
+
+    Studio keeps everything a filament preset defines once per loaded
+    filament, so the set comes from the installed presets themselves (the
+    default filament's full inherits chain reaches fdm_filament_common, which
+    defines them all), plus the hand-derived PER_FILAMENT. The hand list alone
+    went stale twice: Studio 2.9 added six un-prefixed keys, and eight more
+    (hole_coef_1, counter_coef_1, cooling_slowdown_logic ...) had been missing
+    since 2.7. Without Studio installed, PER_FILAMENT is all there is.
+    """
+    global _preset_keys_cache
+    if _preset_keys_cache is None:
+        import print_profile
+        try:
+            keys = set(print_profile.filament_preset(print_profile.DEFAULT_FILAMENT))
+            _preset_keys_cache = frozenset(keys - print_profile._PRESET_META)
+        except print_profile.ProfileUnavailable:
+            _preset_keys_cache = frozenset()
+    return PER_FILAMENT | _preset_keys_cache
+
+
 def widen(cfg: dict, plan: Plan) -> dict:
     """Make a settings dict say N filaments everywhere Studio reads per filament.
 
@@ -350,8 +387,9 @@ def widen(cfg: dict, plan: Plan) -> dict:
     # -- and left one entry long they made slot 2 a filament Studio would not
     # print except at a top surface. A 1 -> 2 split on a slab printed every
     # layer grey and only its top black; widened, it switched where it should.
+    per = per_filament_keys()
     for k, v in list(cfg.items()):
-        if (k in PER_FILAMENT or k.startswith("filament_")) and isinstance(v, list) \
+        if (k in per or k.startswith("filament_")) and isinstance(v, list) \
                 and len(v) == 1 and n > 1:
             cfg[k] = v * n
     cfg["filament_colour"] = list(plan.colours)
@@ -828,6 +866,14 @@ def check(report, threemf: Path, name: str) -> None:
             report.check("colours", prior["status"], prior["detail"])
             return
     with zipfile.ZipFile(threemf) as z:
+        if "Metadata/project_settings.config" not in z.namelist():
+            # Studio is installed but the build could not get a profile out of
+            # it, so the 3MF is geometry only. This crashed ./cad check (and
+            # setup.sh's self-test) instead of saying so.
+            report.check("colours", inspect_mesh.WARN,
+                         "the 3MF has no print settings (Studio could not make a profile: "
+                         "see the build output), so the colour plan was not verified by slicing")
+            return
         cfg = json.loads(z.read("Metadata/project_settings.config"))
     result, plates = slice_with_studio(Path(threemf))
     if result.get("return_code") != 0:

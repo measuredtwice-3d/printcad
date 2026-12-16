@@ -251,7 +251,17 @@ def _to_3mf(name: str, stl: Path) -> Path:
 def build(name: str) -> Path:
     """Build a part, single- or multi-object. Returns the primary output file:
     out/<name>/<name>.3mf either way — it carries the part's print settings as well as its
-    geometry (see lib/print_profile.py), which an STL has no way to do."""
+    geometry (see lib/print_profile.py), which an STL has no way to do. The 3MF
+    also records the printcad version and commit that built it (version.stamp_3mf)."""
+    out = _build(name)
+    if out.suffix == ".3mf" and out.exists():
+        import version
+
+        version.stamp_3mf(out)
+    return out
+
+
+def _build(name: str) -> Path:
     # A part that carries a measured object (parts/<name>/object.json) gets
     # its generated include refreshed before anything is built from it.
     try:

@@ -1,7 +1,7 @@
-# Bootstrapping printcad on a new machine
+# Setting printcad up
 
-For a Windows + WSL + VS Code + Claude Code setup, which is what this was built on.
-Linux and macOS work too; only the WSL notes differ.
+The short version is the README's Quick start: `install.sh`, or clone and run
+`./setup.sh`, then `./cad doctor`. This page is the detail behind it.
 
 ## What this gives you
 
@@ -14,53 +14,77 @@ reads those numbers and iterates before showing you anything.
 The point is that the agent gets **objective feedback**, not just its own opinion of
 a render. That is what stops it confidently handing you a part with a hole in it.
 
-## Prerequisites
+## Where it runs
 
-| | |
-|---|---|
-| Windows | WSL2 with Ubuntu 22.04+ |
-| VS Code | with the **WSL** extension, opened *inside* WSL |
-| Claude Code | `npm i -g @anthropic-ai/claude-code`, or the VS Code extension |
-| Slicer | Bambu Studio on **Windows**, not in WSL, at its default `C:\Program Files\Bambu Studio` (or set `PRINTCAD_BAMBU_STUDIO` to the folder as WSL sees it, e.g. `/mnt/d/Bambu Studio`). printcad drives it from WSL to generate print profiles and to slice multi-colour parts in `./cad check`. Without it, builds still give a geometry-only 3MF and colour parts WARN unverified. |
+**Ubuntu 22.04 or newer on x86_64**, either natively or in **WSL2 on Windows**.
+On Windows, open the folder in VS Code *through WSL* (`code .` from the WSL
+shell, with the WSL extension) and run `claude` there; Bambu Studio for
+printing stays on Windows, where you open the finished 3MF.
 
-Everything else `setup.sh` installs.
+## What setup.sh installs
 
-## Install
+`./setup.sh` is safe to re-run; it skips what is there, so re-running is also
+how to update. In order:
 
-```bash
-git clone --recurse-submodules https://github.com/measuredtwice-3d/printcad.git printcad
-cd printcad
-./setup.sh
-```
+1. **System libraries** with `apt-get` (asks for sudo once): curl, git,
+   libgl1, libglu1-mesa, libfontconfig1, fonts-dejavu-core, libwebkit2gtk-4.1-0
+   (Bambu Studio's Linux build links it even headless), and Node.js where
+   Ubuntu's package is 14 or newer (24.04+).
+2. **uv** and the **Python environment** from `uv.lock` (uv fetches Python 3.12).
+3. **OpenSCAD**, a nightly AppImage — much faster at rendering than the distro
+   release, and every build shells out to it.
+4. **BOSL2**, into OpenSCAD's library folder.
+5. **Bambu Studio's Linux engine**, the AppImage from Bambu's GitHub releases,
+   extracted to `~/.local/opt/bambustudio-<version>`. If Bambu Studio is
+   installed on Windows, the same version (a 3MF should come from the Studio
+   that opens it); otherwise the newest version printcad is tested on.
+   `PRINTCAD_NO_LINUX_STUDIO=1 ./setup.sh` skips it.
+6. A **self test** (one build123d and one OpenSCAD part), then **`./cad doctor`**,
+   whose exit status setup.sh returns.
 
-If you cloned without `--recurse-submodules`, `setup.sh` fetches them anyway.
+## ./cad doctor
 
-The script installs uv, the Python environment, an OpenSCAD **nightly** (much
-faster at rendering than the distro release — it matters, every build shells out
-to it), BOSL2, then self-tests by building one part in each engine.
+One line per dependency: `ok`, `WARN` (optional, says what you'd gain) or
+`MISS`, what it's needed for, and the exact command that fixes it. It exits 1
+while anything required is missing. It is the authoritative list; this page
+and the README follow it.
 
-## Then
+## Which Bambu Studio printcad uses
 
-1. Open the folder in VS Code **through WSL** (`code .` from the WSL shell).
-2. Install the **OCP CAD Viewer** extension. `.vscode/settings.json` already
-   points it at port 3939 and autostarts it. Every build pushes the shape to that
-   panel at 0.01 mm tessellation, so you watch the agent iterate live.
-3. Run `claude` in the repo root and describe a part.
+printcad asks Bambu Studio's command line for each part's full print profile
+and slices colour parts with it. It looks for, in order:
+
+1. `PRINTCAD_BAMBU_STUDIO`: a Studio directory of either kind, used as given.
+2. The Linux engine whose version matches the Windows Studio, if any.
+3. Windows Studio at `C:\Program Files\Bambu Studio` (seen from WSL), driven
+   through `cmd.exe`, when no Linux engine matches its version.
+4. With no Windows Studio, the newest Linux engine.
+
+`PRINTCAD_STUDIO_ENGINE=linux` or `windows` forces the kind. `./cad --version`
+says which one is in use. The Standard/High Flow hotend comes from Windows
+Studio's own record (`BambuStudio.conf`); without one, Standard.
+`PRINTCAD_NOZZLE_VOLUME=standard|high flow` overrides it.
+
+Tested Studio versions and what each changed: [STUDIO-VERSIONS.md](STUDIO-VERSIONS.md).
+Before upgrading Studio, run the check in
+`.claude/skills/print-settings/studio-upgrades.md`.
 
 ## Make it yours
+
+**`.claude/skills/`** — the important part. The skills hold the FDM design rules,
+fitting real objects, remixing, print settings and reading the checks, and
+Claude loads each when the work needs it. They are written for a Bambu P2S;
+**read them and edit them for your printer.** Much of it was learned on prints
+that failed; the fit and fdm-design skills are worth keeping whatever you print on.
+
+**`CLAUDE.md`** — the agent's standing instructions: the workflow and the rules
+that apply to every task. Other agents read [AGENTS.md](AGENTS.md) first.
 
 **`lib/cadkit.py`** — `BED_*` and `DENSITY`. Set to your printer. The checker
 fails a part that will not fit the plate, so a wrong bed size gives false failures.
 
 **`lib/inspect_mesh.py`** — `NOZZLE`, `MIN_WALL`, `OVERHANG_LIMIT_DEG`,
 `BRIDGE_LIMIT_DEG`. The thresholds behind the warnings.
-
-**`CLAUDE.md`** — the important one. This is the agent's standing instructions:
-the workflow, the FDM design rules, the traps. It is written for a Bambu P2S and
-for how this project works. **Read it and edit it** — it is the difference between
-an agent that produces printable parts and one that produces plausible-looking
-STLs. Much of it was learned the expensive way; the "traps" and "getting a part to
-fit a real object" sections are worth keeping whatever printer you are on.
 
 ## The example parts
 
@@ -72,25 +96,22 @@ those. Your own parts go alongside them; `./cad new <name>` scaffolds one.
 
 ## Gotchas
 
-**WSL and the viewer.** The OCP CAD Viewer runs in the VS Code window; VS Code must
-be attached to WSL, not running natively on Windows against a network path. If the
-panel stays blank, that is usually why — see `.claude/skills/cad-viewer/`.
-
-**Slicing stays on Windows.** WSL has no printer access. The loop ends at
-`out/<part>/<part>.3mf`, carrying the geometry and a full P2S profile; open it in
-Bambu Studio on the Windows side with File → Open Project (dragging it onto an
-open project keeps that project's settings). From WSL,
+**Opening a 3MF.** Use File → Open Project in Bambu Studio; dragging it onto an
+open project keeps that project's settings instead of the file's. From WSL,
 `explorer.exe .` opens the current folder in Windows Explorer.
 
-**Fonts.** OpenSCAD `text()` needs fonts installed in WSL. `sudo apt install
-fonts-dejavu` if text renders as boxes.
+**Fonts.** OpenSCAD `text()` needs fonts installed in Linux; setup installs
+DejaVu. Others: `sudo apt install fonts-<name>`.
 
 **`out/` is generated.** Never edit it, safe to delete, gitignored.
 
+**The viewer.** `views.png` and `./cad web` always work. The optional OCP CAD
+Viewer panel needs VS Code attached to WSL, not opened natively on a network
+path; see `.claude/skills/cad-viewer/`.
+
 ## Credits
 
-Gridfinity geometry is [gridfinity-rebuilt-openscad](https://github.com/kennetek/gridfinity-rebuilt-openscad)
-by Kenneth Hodson (MIT), vendored as a submodule. Gridfinity itself is Zack
-Freedman's. BOSL2 is BSD-2. The support-fin engine in `libs/support-fins/` is
-[gittrahan/support-fins](https://github.com/gittrahan/support-fins) (MIT). The bridge-span
-measurement follows earthtojake/text-to-cad (MIT).
+See the README's Credits: gridfinity-rebuilt-openscad (Kenneth Hodson, MIT,
+after Zack Freedman's Gridfinity), support-fins (MIT), BOSL2 (BSD-2), three.js
+and three-mesh-bvh (MIT), build123d, OpenSCAD, trimesh, VTK, and Bambu Studio
+(AGPL-3.0, downloaded from Bambu's releases, not included).

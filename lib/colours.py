@@ -803,7 +803,7 @@ def slice_gcode(threemf: Path) -> tuple[dict, dict[int, str]]:
 
     import print_profile
 
-    work = Path(tempfile.mkdtemp(dir=print_profile._win_visible_tmp()))
+    work = Path(tempfile.mkdtemp(dir=print_profile.studio_workdir()))
     try:
         with zipfile.ZipFile(threemf) as z:
             members = {n: z.read(n) for n in z.namelist()}
@@ -858,7 +858,11 @@ def check(report, threemf: Path, name: str) -> None:
                      "Bambu Studio is not installed here, so the colour plan was not "
                      "verified by slicing")
         return
-    sha = hashlib.sha256(Path(threemf).read_bytes()).hexdigest()
+    import version
+
+    # The members' hash, not the file's: the build stamp changes with every
+    # commit and must not force a re-slice of an unchanged part.
+    sha = version.content_hash(Path(threemf))
     cache = Path(threemf).parent / "colours_verified.json"
     if cache.exists():
         prior = json.loads(cache.read_text())

@@ -48,6 +48,7 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 
 PROJ = Path(__file__).resolve().parent.parent
@@ -97,6 +98,9 @@ P2S_PRINTABLE_HEIGHT = "256"
 P2S_BED_TYPE = "Textured PEI Plate"
 
 WIN_STUDIO = Path("/mnt/c/Program Files/Bambu Studio")
+# Bambu Studio's Linux AppImages, extracted to <here>/bambustudio-<version>
+# (setup.sh does it; so does scripts/studio-watch.sh fetch).
+LINUX_STUDIO_DIR = Path.home() / ".local" / "opt"
 
 
 class ProfileUnavailable(RuntimeError):
@@ -108,17 +112,99 @@ class ProfileUnavailable(RuntimeError):
     """
 
 
-def studio_root() -> Path | None:
-    """Bambu Studio's install directory, or None if it is not installed.
+@dataclass(frozen=True)
+class Studio:
+    """A Bambu Studio printcad can drive from its command line.
 
-    Only the Windows install (reached over /mnt/c from WSL) is looked for,
-    because that is what drives the P2S here.
+    ``kind`` is "linux" (an extracted AppImage, run directly, headless) or
+    "windows" (bambu-studio.exe reached from WSL through cmd.exe and a .bat).
+    Both lay out resources/profiles/BBL the same way.
+    """
+    root: Path
+    kind: str
+    version: str | None = None
+
+
+def _linux_engines() -> dict[str, Path]:
+    """Extracted Linux Studios by version ("02.09.02.65" -> its directory)."""
+    out = {}
+    for d in sorted(LINUX_STUDIO_DIR.glob("bambustudio-*")):
+        if (d / "AppRun").exists() and (d / "resources" / "profiles" / "BBL").is_dir():
+            out[d.name.split("-", 1)[1]] = d
+    return out
+
+
+def windows_studio_version() -> str | None:
+    """The version of the Windows Studio, from its own BambuStudio.conf."""
+    conf = studio_conf()
+    if conf is None:
+        return None
+    try:
+        return read_studio_conf(conf).get("app", {}).get("version")
+    except (OSError, ValueError):
+        return None
+
+
+def _studio_at(p: Path) -> Studio | None:
+    if (p / "AppRun").exists():
+        name = p.name
+        return Studio(p, "linux", name.split("-", 1)[1] if name.startswith("bambustudio-") else None)
+    if (p / "bambu-studio.exe").exists():
+        return Studio(p, "windows", None)
+    return None
+
+
+def find_studio() -> Studio | None:
+    """The Bambu Studio printcad drives, or None if there is none.
+
+    The Linux engine is preferred: it runs headless in WSL or on any Linux,
+    with no cmd.exe, .bat or Windows temp directory between it and printcad
+    (every one of those has broken a build). But a 3MF should come from the
+    same Studio version the user opens it in, so beside a Windows Studio the
+    Linux engine is used only when its version matches; otherwise Windows is.
+    With no Windows Studio, the newest Linux engine.
+
+    PRINTCAD_BAMBU_STUDIO names a Studio directory of either kind outright;
+    PRINTCAD_STUDIO_ENGINE=linux|windows picks the kind.
     """
     env = os.environ.get("PRINTCAD_BAMBU_STUDIO")
     if env:
-        p = Path(env)
-        return p if (p / "bambu-studio.exe").exists() else None
-    return WIN_STUDIO if (WIN_STUDIO / "bambu-studio.exe").exists() else None
+        return _studio_at(Path(env))
+    want = os.environ.get("PRINTCAD_STUDIO_ENGINE", "").strip().lower()
+    engines = _linux_engines() if want != "windows" else {}
+    win = want != "linux" and (WIN_STUDIO / "bambu-studio.exe").exists()
+    winver = windows_studio_version() if win else None
+    if engines:
+        if winver in engines:
+            return Studio(engines[winver], "linux", winver)
+        if not win:
+            v = max(engines)   # zero-padded "02.09.02.65": string order is version order
+            return Studio(engines[v], "linux", v)
+    if win:
+        return Studio(WIN_STUDIO, "windows", winver)
+    return None
+
+
+def studio_root() -> Path | None:
+    """The driven Studio's directory, or None if there is none (see find_studio)."""
+    s = find_studio()
+    return s.root if s else None
+
+
+def studio_path(p: Path, studio: Studio | None = None) -> str:
+    """A path as the driven Studio needs it on its command line."""
+    studio = studio or find_studio()
+    return _win_path(p) if studio and studio.kind == "windows" else str(p)
+
+
+def studio_workdir(studio: Studio | None = None) -> str:
+    """A scratch directory the driven Studio can read and write."""
+    studio = studio or find_studio()
+    if studio and studio.kind == "windows":
+        return _win_visible_tmp()
+    d = Path(tempfile.gettempdir()) / "printcad"
+    d.mkdir(parents=True, exist_ok=True)
+    return str(d)
 
 
 def profiles_dir() -> Path | None:
@@ -150,12 +236,18 @@ def studio_fingerprint() -> str:
     """
     import hashlib
 
-    root = studio_root()
-    if root is None:
+    found = find_studio()
+    if found is None:
         studio = "no-studio"
     else:
-        parts: list[str] = []
-        for rel in ("bambu-studio.exe", "BambuStudio.dll"):
+        root = found.root
+        # The kind is part of it: a Linux and a Windows Studio of one version
+        # export the same settings, but nothing has proven that, so a switch
+        # between them regenerates rather than trusts.
+        parts: list[str] = [found.kind]
+        rels = (("bin/bambu-studio",) if found.kind == "linux"
+                else ("bambu-studio.exe", "BambuStudio.dll"))
+        for rel in rels:
             f = root / rel
             try:
                 st = f.stat()
@@ -199,9 +291,14 @@ def _win_path(p: Path) -> str:
 
 
 def _run_studio(args: list[str], workdir: Path) -> subprocess.CompletedProcess:
-    """Run bambu-studio.exe from WSL.
+    """Run the driven Studio's command line in ``workdir``.
 
-    Invoking the .exe directly from a WSL shell silently detaches: it returns
+    A Linux engine runs its AppRun directly, with DISPLAY and WAYLAND_DISPLAY
+    removed: the CLI needs no display (proven 2026-12-16: export and colour
+    slices matched Windows Studio to 0.04 g), and under WSLg a display would
+    let it open windows. Paths in ``args`` must come from studio_path().
+
+    On Windows, invoking the .exe directly from a WSL shell silently detaches: it returns
     immediately, writes nothing, and reports success. Passing the same command
     through ``cmd.exe /c`` inline fails to parse, because the paths contain
     spaces and the nested quoting does not survive. Writing a .bat into a
@@ -213,9 +310,18 @@ def _run_studio(args: list[str], workdir: Path) -> subprocess.CompletedProcess:
     directory, so a bare name was "not recognized" and every uncached
     profile silently became a geometry-only 3MF.
     """
-    root = studio_root()
-    if root is None:
-        raise ProfileUnavailable("Bambu Studio is not installed at " + str(WIN_STUDIO))
+    studio = find_studio()
+    if studio is None:
+        raise ProfileUnavailable(
+            f"no Bambu Studio: neither a Linux engine in {LINUX_STUDIO_DIR}/bambustudio-* "
+            f"nor Windows Studio at {WIN_STUDIO}")
+    root = studio.root
+    if studio.kind == "linux":
+        env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+        return subprocess.run(
+            [str(root / "AppRun"), *args],
+            cwd=workdir, env=env, capture_output=True, text=True, timeout=600,
+        )
 
     exe = _win_path(root / "bambu-studio.exe")
     bat = workdir / "_printcad_studio.bat"
@@ -755,17 +861,19 @@ def _export_from_studio(process: str, filament: str,
             raise ProfileUnavailable(f"no such Bambu profile: {f.name}")
 
     # Studio needs a model to load before it will resolve and export settings.
-    with tempfile.TemporaryDirectory(dir=_win_visible_tmp()) as td:
+    studio = find_studio()
+    with tempfile.TemporaryDirectory(dir=studio_workdir(studio)) as td:
         work = Path(td)
         _seed_cube(work / "seed.stl")
         machine_j = _flatten_nozzle_chain("machine", printer, work)
         process_j = _flatten_nozzle_chain("process", process, work)
         r = _run_studio([
-            "--load-settings", f"{_win_path(machine_j)};{_win_path(process_j)}",
+            "--load-settings",
+            f"{studio_path(machine_j, studio)};{studio_path(process_j, studio)}",
             # Semicolon-separated, same as --load-settings. Verified against a
             # real Studio: two filaments come back as two-entry lists for
             # filament_settings_id, filament_flush_temp and nozzle_temperature.
-            "--load-filaments", ";".join(_win_path(f) for f in filament_js),
+            "--load-filaments", ";".join(studio_path(f, studio) for f in filament_js),
             "--export-settings", "exported.json",
             "seed.stl",
         ], work)

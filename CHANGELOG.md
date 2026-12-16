@@ -1,0 +1,41 @@
+# Changelog
+
+What changed in each printcad release that a user would notice. Versions are
+[SemVer](https://semver.org): before 1.0, a MINOR bump (0.2.0) may change
+commands or file formats (`print.json`, `spec.json`, `part.json`); a PATCH
+bump (0.1.1) only fixes. Each release names the Bambu Studio version it is
+tested on ([STUDIO-VERSIONS.md](STUDIO-VERSIONS.md)).
+
+## [Unreleased]
+
+## [0.1.0] - unreleased
+
+The first public release. Tested with Bambu Studio 02.09.02.65.
+
+- **The loop:** describe a part to Claude; it writes build123d or OpenSCAD in
+  `parts/<name>/`, and `./cad all` builds, measures and renders it, handing back
+  a 3MF that opens in Bambu Studio with the print settings already in it.
+- **Checks on every build:** closed surface, bodies, build volume, mass, bed
+  contact and first-layer lip, overhangs split into bridging and steep wall,
+  bridge spans, wall thickness, narrow openings, hole margins, orientation,
+  folded surfaces, support agreement, and whatever `spec.json` declares
+  (dimensions, fits, retention, slots, contacts).
+- **Print settings from Bambu Studio itself**, by intent (prototype, standard,
+  quality, strength), clamped to what the P2S can do; 0.4 and 0.2 nozzles;
+  Standard or High Flow hotend from Studio's own record; third-party filament
+  recipes.
+- **Multi-colour parts** declared in `print.json`: filaments per object, plates,
+  height splits, inlays and surface paint, verified by a real Studio slice that
+  fails unless every plate prints in the planned filaments.
+- **Bambu Studio's Linux engine**, run headless in WSL or on Linux, so the full
+  pipeline works without Windows; Windows Studio is used when versions differ.
+- **Install:** `install.sh` one-liner, `setup.sh` (re-runnable), and
+  `./cad doctor`, which checks every dependency and says how to fix what's
+  missing. `./cad --version`; every 3MF records the printcad version and
+  commit that built it.
+- **Studio upgrades:** `scripts/studio-watch.sh` and `scripts/studio_diff.py`
+  report what a new Studio release changes for printcad; the check is in
+  `.claude/skills/print-settings/studio-upgrades.md`.
+- **Examples:** colour knobs, cable arch, L bracket, tray, gridfinity bin and
+  baseplate; a browser viewer (`./cad web`); a sweep over every part against a
+  committed baseline; a publish guard for forks.

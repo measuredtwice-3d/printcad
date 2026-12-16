@@ -1,6 +1,6 @@
 ---
 name: print-settings
-description: Choose and write Bambu P2S print settings for a printcad part — layer height, walls, infill, supports, speeds — by intent (prototype, standard, quality, strength) into parts/<name>/print.json, clamped to what the P2S can actually do. Use when a part is about to be printed and the settings matter, when the user says a part is a prototype/needs to be strong/needs to look good, when asked how something should be sliced, when the user names the filament a part will print in (silk needs a slower outer wall), or when a check reports a support disagreement.
+description: Choose and write Bambu P2S print settings for a printcad part — layer height, walls, infill, supports, speeds — by intent (prototype, standard, quality, strength) into parts/<name>/print.json, clamped to what the P2S can actually do. Use when a part is about to be printed and the settings matter, when the user says a part is a prototype/needs to be strong/needs to look good, when asked how something should be sliced, when the user names the filament a part will print in (silk needs a slower outer wall), or when a check reports a support disagreement. Also when Bambu Studio is being upgraded, a new Studio release is out, or doctor says the Studio is untested (studio-upgrades.md).
 ---
 
 # Choosing print settings for a part
@@ -255,6 +255,9 @@ makes no 0.2 High Flow). With no record, Standard.
 The file ends in a `# MD5 checksum` line, so read it with
 `print_profile.read_studio_conf`, never plain `json.loads`: until 2026-12-16
 that parse failed silently and the record was never read.
+
+Which Studio printcad drives (Linux engine or Windows), which versions are
+tested, and the check to run on every Studio upgrade: **`studio-upgrades.md`**.
 
 - **Why it matters:** until 2026-12-15 every 3MF said Standard. Studio opened
   it on the wrong hotend, and switching to High Flow made Studio drop the

@@ -101,16 +101,28 @@ there), then here as:
 
 ## Quick start
 
-You need Windows + WSL2 (Ubuntu 22.04+), VS Code with the WSL extension,
-[Claude Code](https://claude.com/claude-code), and Bambu Studio installed on the
-Windows side. Full details in [SETUP.md](SETUP.md).
+On Ubuntu 22.04+, natively or in WSL2 on Windows:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/measuredtwice-3d/printcad/main/install.sh | bash
+```
+
+That clones printcad into `~/printcad` and runs `./setup.sh`, which installs
+everything below (it asks for your sudo password once) and ends with
+`./cad doctor`. [`install.sh`](install.sh) is 30 lines; read it first if you
+like, or do the same by hand:
 
 ```bash
 git clone --recurse-submodules https://github.com/measuredtwice-3d/printcad.git printcad
 cd printcad
-./setup.sh          # uv, Python env, OpenSCAD nightly, BOSL2, then a self-test
+./setup.sh
+./cad doctor        # what's installed, what's missing, and the command that fixes it
 claude
 ```
+
+**Using another AI agent?** Point it at the repo and tell it to set printcad
+up following [AGENTS.md](AGENTS.md): it runs setup, loops on `./cad doctor`
+until it's clean, and hands you only the steps that need you.
 
 Then describe what you want: "a wall bracket for a 35 mm curtain rod, two M4
 screws into a stud". Claude creates `parts/<name>/`, builds it, reads the report,
@@ -122,10 +134,31 @@ print settings, reading the checks) is in skills under
 needs them. Each trap in them was learned on a print that failed. Read them;
 edit them for your printer.
 
-**Not on Windows?** Building, checking and rendering work on Linux and macOS.
-What does not is the Bambu Studio round trip: printcad drives the Windows install
-from WSL to generate print profiles and to slice multi-colour parts, so
-elsewhere the 3MF carries geometry only and colour parts WARN unverified.
+## Requirements
+
+`./cad doctor` checks all of these and prints the fix for anything missing;
+`./setup.sh` installs everything except Claude Code and (optionally) Windows
+Bambu Studio.
+
+| | needed for | installed by |
+|---|---|---|
+| Ubuntu 22.04+ on x86_64, native or WSL2 | everything | you |
+| System libraries (libgl1, libglu1-mesa, libfontconfig1, fonts-dejavu-core) | rendering, OpenSCAD, text | setup.sh (sudo) |
+| uv and Python 3.12 with build123d, trimesh, VTK ([uv.lock](uv.lock)) | build, check, render | setup.sh |
+| OpenSCAD nightly + [BOSL2](https://github.com/BelfrySCAD/BOSL2) | `.scad` parts | setup.sh |
+| gridfinity-rebuilt (git submodule) | gridfinity parts | setup.sh |
+| Bambu Studio's Linux engine + libwebkit2gtk-4.1 | each 3MF's print settings, colour slicing | setup.sh (~190 MB) |
+| Node.js 14+ | `./cad fins` only | setup.sh on Ubuntu 24.04+; by hand on 22.04 |
+| [Claude Code](https://claude.com/claude-code) | the agent | you |
+| Bambu Studio on Windows (optional) | opening and printing the 3MF | you |
+
+**Which Bambu Studio?** printcad asks Studio's own command line for each part's
+settings, so the version matters. The Linux engine runs headless; beside a
+Windows Studio, setup fetches the same version, so a 3MF is made by the Studio
+that opens it. Tested versions are in [STUDIO-VERSIONS.md](STUDIO-VERSIONS.md);
+on any other, `./cad check` says so. Without any Studio, the 3MF carries
+geometry only and colour parts WARN unverified. macOS isn't supported by
+`setup.sh`; building and checking may work there, untested.
 
 ## Use it
 
@@ -136,6 +169,8 @@ elsewhere the 3MF carries geometry only and colour parts WARN unverified.
 ./cad web l_bracket     # browser viewer: filament colours, plates, sections
 ./cad sweep             # check every part, diff against the committed baseline
 ./cad test              # the checker's own regression tests
+./cad doctor            # every dependency, and the fix for anything missing
+./cad --version         # printcad version and commit, and the Studio it drives
 ```
 
 Outputs land in `out/<part>/`:
@@ -145,6 +180,9 @@ Outputs land in `out/<part>/`:
 | `<part>.3mf` | open in Bambu Studio (File → Open Project): geometry plus a full P2S process profile |
 | `report.json` | dimensions, mass, wall thickness, overhangs, bridges, bed contact |
 | `views.png` | two isometric views, front and top, in the filament colours, with scale bars |
+
+Every 3MF also records the printcad version and commit that built it
+(`Metadata/printcad.json`), so a print can be traced to the code that made it.
 
 The example parts, each a pattern worth copying:
 
@@ -236,12 +274,17 @@ The bin raises warnings, and it is correct to: gridfinity's base really does
 come to a sub-0.4 mm edge, and the bin really does have ~7% overhang under the
 lip. It prints fine. Treat `warn` as "look at this", not "broken".
 
-## Live 3D viewport
+## Seeing the model
 
-Install the **OCP CAD Viewer** VS Code extension; `.vscode/settings.json` already
-points it at port 3939. Every `./cad build` pushes the model to it at 0.01 mm
-tessellation, so you watch the agent iterate. A push with nothing listening is
-discarded and the build still succeeds; `PRINTCAD_NOVIEW=1` turns it off.
+`views.png` (written by `./cad all` and `./cad view`) is the everyday view, and
+`./cad web <part>` opens a browser viewer of the built 3MF: filament colours,
+plates, sections, measuring, and where each WARN is.
+
+Optionally, the **OCP CAD Viewer** VS Code extension shows a live model while
+the agent works: `.vscode/settings.json` already points it at port 3939, and
+every `./cad build` pushes to it. It can be temperamental under WSL; a push
+with nothing listening is discarded and the build still succeeds, and
+`PRINTCAD_NOVIEW=1` turns it off.
 
 ## The preset name in your 3MFs
 
@@ -277,14 +320,21 @@ protection for the repository.
 ## Credits
 
 [gridfinity-rebuilt-openscad](https://github.com/kennetek/gridfinity-rebuilt-openscad)
-(MIT) as a submodule; [support-fins](https://github.com/gittrahan/support-fins)
+by Kenneth Hodson (MIT) as a submodule, after Zack Freedman's Gridfinity; [support-fins](https://github.com/gittrahan/support-fins)
 (MIT) vendored in `libs/support-fins/`; bridge-span measurement after
 earthtojake/text-to-cad (MIT); [build123d](https://github.com/gumyr/build123d),
-[OpenSCAD](https://openscad.org), [BOSL2](https://github.com/BelfrySCAD/BOSL2),
+[OpenSCAD](https://openscad.org), [BOSL2](https://github.com/BelfrySCAD/BOSL2) (BSD-2),
+[Bambu Studio](https://github.com/bambulab/BambuStudio) (AGPL-3.0; downloaded by
+setup.sh from Bambu's releases, not included here),
 [trimesh](https://trimesh.org), [VTK](https://vtk.org) for the renders;
 [three.js](https://threejs.org) and
 [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) (both MIT)
 vendored in `libs/three-web/` for the browser viewer.
+
+## Versions
+
+printcad uses [SemVer](https://semver.org); [CHANGELOG.md](CHANGELOG.md) says
+what each release changed and which Bambu Studio it was tested on.
 
 ## Licence
 

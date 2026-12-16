@@ -17,7 +17,7 @@ import build as build_mod  # noqa: E402  (after the sys.path insert above)
 #   add_parser(sub) -> str   (registers its argparse subparser, returns the command name)
 #   run(args) -> int
 # so a new tool is one file, and a missing one is simply absent from --help.
-EXTENSION_MODULES = ("scaffold", "probe", "trace", "fins", "web")
+EXTENSION_MODULES = ("scaffold", "probe", "trace", "fins", "web", "doctor")
 
 
 def _spec(name: str) -> dict | None:
@@ -74,6 +74,10 @@ def run_check(name: str, out: Path | None = None):
 
     with stage("colours"):
         colours.check(report, out, name)
+    if out.suffix == ".3mf":
+        import version
+
+        version.check_tested_studio(report, out)
     try:
         import gauge_rules
     except ImportError:
@@ -164,6 +168,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="cad", description=__doc__)
     ap.add_argument("--timing", action="store_true",
                     help="report where the seconds went (also PRINTCAD_TIMING=1)")
+    ap.add_argument("--version", action="store_true",
+                    help="printcad version and commit, and the Bambu Studio it drives")
     sub = ap.add_subparsers(dest="cmd")
 
     for name, help_text in [
@@ -254,6 +260,11 @@ def main(argv: list[str] | None = None) -> int:
 def _dispatch(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     from timing import stage
 
+    if getattr(args, "version", False):
+        import version
+
+        print("\n".join(version.version_report()))
+        return 0
     if args.cmd in (None, "list"):
         if args.cmd is None:
             ap.print_help()

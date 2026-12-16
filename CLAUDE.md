@@ -27,6 +27,8 @@ stands: read a part name as "a part where this went wrong".
 ./cad sweep               # check every part, diff against tests/baseline.json
 ./cad list                # what parts exist
 ./cad --timing <cmd>      # where the seconds went (also PRINTCAD_TIMING=1)
+./cad doctor              # every dependency: ok / WARN / MISS, and the fix
+./cad --version           # printcad version + commit, and the Bambu Studio it drives
 ```
 
 **Every part lives at `parts/<name>/`, worked through `./cad`.** Before writing any

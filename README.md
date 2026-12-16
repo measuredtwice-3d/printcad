@@ -150,13 +150,25 @@ measurement and render along the way is in its
 ## How it works
 
 ```mermaid
-flowchart LR
-    you(["You: a wall bracket for a<br/>35 mm rod, two M4 screws"]) --> code["Claude writes<br/>part.py / part.scad"]
+flowchart TD
+    you(["You: what it is for, a download<br/>to remix, measurements"]) --> measure["Claude measures the download<br/>or the object it must fit<br/>./cad probe"]
+    measure --> code["Claude writes or edits<br/>part.py / part.scad"]
     code --> build["./cad build<br/>3MF + P2S profile"]
     build --> check{"./cad check<br/>measures it"}
-    check -- "FAIL / WARN,<br/>with a location" --> code
-    check -- PASS --> studio(["Bambu Studio:<br/>slice and print"])
+    check -- "FAIL, or a WARN to fix,<br/>with a location" --> code
+    check -- "PASS, or a WARN<br/>accepted in NOTES.md" --> look{"You look:<br/>views.png, ./cad web"}
+    look -- "change it: 'the petals<br/>don't blend in'" --> code
+    look -- "a fit to prove" --> gauge["Print a gauge:<br/>a slice of the risky part"]
+    gauge -- "too tight, too loose" --> code
+    gauge -- fits --> studio
+    look -- "looks right" --> studio(["Bambu Studio:<br/>slice and print"])
+    studio -- "spotted in the slicer,<br/>or on the print" --> code
 ```
+
+Hardly anything goes straight through. The dragon egg went round nine times,
+each a request after looking at it, the last spotted in the slicer before the
+first print. The FM-1 knob caps' bore fit was settled by printed gauge rings
+before any cap was printed.
 
 Every build is checked before you see it. This is what Claude reads back for
 the dragon egg:
@@ -263,10 +275,10 @@ geometry only and colour parts WARN unverified. macOS isn't supported by
 ## Use it
 
 ```bash
-./cad all l_bracket     # build + check + render
+./cad all dragon_egg    # build + check + render
 ./cad new shelf_clip    # scaffold a part; --remix <mesh> to start from a download
-./cad probe l_bracket   # measure a built part without rendering it
-./cad web l_bracket     # browser viewer: filament colours, plates, sections
+./cad probe dragon_egg  # measure a built part without rendering it
+./cad web dragon_egg    # browser viewer: filament colours, plates, sections
 ./cad sweep             # check every part, diff against the committed baseline
 ./cad test              # the checker's own regression tests
 ./cad doctor            # every dependency, and the fix for anything missing
@@ -290,8 +302,6 @@ The example parts, each a pattern worth copying:
 |---|---|
 | `dragon_egg` | a design conversation, recorded step by step: twist lock, collision-tested, scales on a pitch the lock can share |
 | `colour_knobs` | a colour plan: six filaments, inlays, two plates of four |
-| `cable_arch` | a design changed by its checks (bridge span, hole margins), and a WARN accepted with a reason |
-| `l_bracket` | build123d: fillets, edges chosen by geometry, counterbores |
 | `tray` | OpenSCAD with BOSL2 |
 | `gf_bin_2x1x3`, `gf_baseplate_4x2` | gridfinity as nothing but parameters |
 

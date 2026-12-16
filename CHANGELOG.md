@@ -8,7 +8,7 @@ tested on ([STUDIO-VERSIONS.md](STUDIO-VERSIONS.md)).
 
 ## [Unreleased]
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-16
 
 The first public release. Tested with Bambu Studio 02.09.02.65.
 

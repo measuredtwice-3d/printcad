@@ -13,6 +13,12 @@ tested on ([STUDIO-VERSIONS.md](STUDIO-VERSIONS.md)).
   through CGAL for minutes), and warns when the OpenSCAD it runs has no
   Manifold backend. `./cad doctor` shows which OpenSCAD it found and WARNs on
   a slow one. `PRINTCAD_OPENSCAD` picks one by hand.
+- The build's settings line says when a part's `print.json` names no filament
+  and Bambu PLA Basic is being used by default.
+- README leads with remixing downloaded models, the gallery beside it, and the
+  dragon egg's design conversation.
+- New example part `dragon_egg`: a two-part scaled egg with a collision-tested
+  twist lock, and its full design record in `process/PROCESS.md`.
 
 ## [0.1.0] - 2026-12-16
 

@@ -1,0 +1,29 @@
+{
+ "objects": [
+  {
+   "name": "egg_bottom",
+   "source": "egg.scad",
+   "params": {
+    "half": 0,
+    "base_style": 1
+   },
+   "translate": [
+    -60,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "egg_top",
+   "source": "egg.scad",
+   "params": {
+    "half": 1
+   },
+   "translate": [
+    60,
+    0,
+    0
+   ]
+  }
+ ]
+}

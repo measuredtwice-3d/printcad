@@ -1,0 +1,139 @@
+# dragon_egg: how it was made
+
+A two-piece scaled egg to hold a print-in-place folding-wing dragon,
+designed in one conversation between a maker and Claude through printcad.
+Each step below gives the prompt that drove it (quoted as typed), what was
+measured, and what changed. Renders are numbered in order. Only steps from
+the crown fix onward have a saved render: versioning started there.
+
+## 1. Look for an existing model
+
+> I need to find a dragon egg model that will fit our new folding wing
+> dragon, its hard to measure but I think somthing with an internal space
+> like 115x90 mm will work.
+
+MakerWorld searches turned up several candidates (threaded, captive,
+"fits 30 cm dragon"). MakerWorld blocks automated page reads, so no
+cavity sizes could be confirmed. Claude asked for a download to measure.
+
+## 2. Measure the downloads, then design our own
+
+> when squished up and the wings folded undneath itseld it comes to like
+> 115 long 90mm around the dragon, it might be worth doing a bit more
+> headroom on the length [...] I have downloaded two models if you want to
+> check and if they are not suitable make your own using the style from
+> those models.
+
+> most of these seem to be made for the wingless dragons [...] some are
+> made to fit on the smaller A1 but we have more space on the PS2
+
+Both downloaded eggs, sectioned every few mm: ~112 mm outside, a 91–95 mm
+widest cavity, an 85 mm opening. A 90 mm dragon cannot get in. Our own
+egg: 102 mm cavity, 156 mm long, rows of teardrop scales, split at the
+equator.
+
+What the checks caught on the way:
+- **112 disconnected bodies:** zero-volume voids trapped under lifted scale
+  tips. Fixed with a keel that fills each scale down into the shell.
+- **~2400 mm² of steep overhang** on the inside of the domed top. The top
+  became a 45° point instead: it prints unsupported and gives the egg its
+  shape.
+- **A bare top half:** the scale rows had gone into one `intersection()`,
+  which keeps only where they overlap.
+
+## 3. Compare the joint with the downloads
+
+> how does your collar fit compared to the ones I downloaded and do you use
+> the same method of hiding the seam as the other eggs which seem to have
+> scales that grow above the seam line?
+
+| | collar wall | above the seam | clearance | lock |
+|---|---|---|---|---|
+| Dragon Egg – Large | 3.0 | ~9.5 | ~0.15 | twist |
+| egg-openable-big-thinner | ~1.5 | ~7 | ~0.3 | twist |
+| ours then | 2.0 | 8 | 0.25 | none |
+
+Both downloads hide the seam with petals that rise past it, standing
+around a plain band set back on the top's rim.
+
+## 4. Twist lock and petals
+
+> yes
+
+Three lugs, L slots, 25° twist. A collision test (both halves as meshes,
+swept through twist and lift) found the petal tips catching the top's rim
+on the way down: 5 mm³ of overlap. The petals' inner face was changed to
+a straight cylinder. The test was proved by nudging: it collides at 2°
+past either end of the twist.
+
+## 5. Is it long enough? Alignment marks
+
+> Is it tall enough if I have been rough with my 115 measurement?
+
+The egg narrows at both ends, so the answer depends on the dragon's
+shape. For 90 mm wide: egg-shaped up to ~141 mm long, round-ended
+~131 mm, squarish ~112 mm.
+
+> the bulk of the dragon the 90 cm is in the middle and its drastically
+> narrower above and below the wing section
+
+So it fits with room to spare. Grooves were added on the top's band over
+each gate, and through the bottom's petals and scales over each lug.
+
+> The inner groove is fine but the one on the outside of the scale looks
+> terrible
+
+> can you just add dots on the part of the scale
+
+The outer groove became a raised dot on the petal.
+
+## 6. The crown should blend in
+
+> our petals designed to hide the seam do not seem to blend into the row
+> below like all the other scales do [...] perhaps you have cut the top off
+> the row below your petals which ruins the look.
+
+That was the cause: the row below was sliced flat at the seam. The crown
+is now an ordinary scale row, stretched upward. Nothing is cut flat, and
+anything past the seam is trimmed only by the band's clearance.
+
+![crown is a scale row](01-crown-is-a-scale-row.png)
+
+## 7. Marks on the petal centre lines
+
+> could we have the dots in the center line of the petals and change the L
+> gates behind to line up with the dots, people naturally will use the peak
+> of the petal to line it up
+
+The crown had 34 petals, which three gates 120° apart cannot share. The
+scale pitch went from 10 to 10.4 mm, giving 33 = 3 × 11. Lugs, gates,
+grooves and dots now all sit on a petal's centre line, checked on the
+mesh (petal tips at 5.4°, 125.4°, 245.5°; lugs at 5.5°, 125.5°, 245.6°).
+
+![marks on petal centre lines](02-marks-on-petal-centre-lines.png)
+
+## 8. Scales down to the base?
+
+> do the other eggs have scales down to the base, I notice ours do not.
+
+Measured: the Large egg runs shallow scales (1–1.7 mm) to the bed, the
+thinner egg full scales (6–9 mm), ours a plain 14 mm band. Two options:
+
+| base | steep overhang | worst |
+|---|---|---|
+| plain band | 221 mm² | 45–55° |
+| shallow scales to the bed | 170 mm² | mostly 50–60° |
+| full scales to the bed | 361 mm² | 129 mm² at 60–70° |
+
+![base options close up](03-base-options-closeup.png)
+![shallow](03a-option-shallow-scales-to-base.png)
+![full](03b-option-full-scales-to-base.png)
+
+> Couldn't actually see a difference between the full scales or shallow
+> scales.
+
+So shallow: the same look, half the overhang of full scales, and less
+than the old plain band. The scales now run to the bed, fading to ~0.9 mm
+of relief at the bottom.
+
+![shallow scales to the base](04-shallow-scales-to-base.png)

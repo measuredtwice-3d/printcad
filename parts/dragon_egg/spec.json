@@ -1,0 +1,7 @@
+{
+ "tolerance": 0.5,
+ "bodies": {"egg_bottom": 1, "egg_top": 1},
+ "openings": {
+  "collar (the dragon goes through here) + the top's cavity beside it; above z 65 so the crown ring of overlapping scales is not counted": {"z": 66.0, "count": 2, "min": [98.5, 98.5]}
+ }
+}

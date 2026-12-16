@@ -116,7 +116,9 @@ alignment dots now sit on a petal's centre line, checked on the mesh.
 
 > Couldn't actually see a difference between the full scales or shallow scales.
 
-So A: the same look, with half the overhang.
+So A: the same look, with half the overhang. The egg is one of the example
+parts (`./cad all dragon_egg`), and every prompt, measurement and render along
+the way is in its [design record](parts/dragon_egg/process/PROCESS.md).
 
 <p align="center">
   <img src="docs/images/dragon-egg/final.png" alt="The finished dragon egg: a scaled bottom half with a crown of petals, and a pointed scaled top, side by side" width="70%">
@@ -274,6 +276,7 @@ The example parts, each a pattern worth copying:
 
 | part | shows |
 |---|---|
+| `dragon_egg` | a design conversation, recorded step by step: twist lock, collision-tested, scales on a pitch the lock can share |
 | `colour_knobs` | a colour plan: six filaments, inlays, two plates of four |
 | `cable_arch` | a design changed by its checks (bridge span, hole margins), and a WARN accepted with a reason |
 | `l_bracket` | build123d: fillets, edges chosen by geometry, counterbores |

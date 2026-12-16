@@ -1,6 +1,6 @@
 # printcad
 
-**Describe a part to Claude, get a printable 3MF back.**
+**Hand Claude a model you downloaded, or describe one from scratch, and get a printable 3MF back.**
 
 <p align="center">
   <img src="docs/images/examples.png" alt="The example parts: four multi-colour knobs, a cable arch, an L bracket, a three-compartment tray, a gridfinity bin and a gridfinity baseplate" width="100%">
@@ -17,6 +17,110 @@ of a render. That is what stops it confidently handing you a part with a hole
 in it.
 
 Built for a **Bambu Lab P2S with AMS**; most of it applies to any FDM printer.
+
+## Remix what you download
+
+Most of what gets printed here starts as someone else's model. Hand Claude the
+file and say what has to change:
+
+```bash
+./cad new fm1_cover --remix ~/Downloads/FM-1_Front_Cover.3mf
+```
+
+> the pockets need to fit my knob caps, not the stock knobs
+
+What printcad does with a download:
+
+- **Checks it is whole before using it** (`./cad check-ref`). Downloaded meshes
+  often have holes; Bambu Studio's repair fixes them in one click.
+- **Measures it instead of eyeballing a render** (`./cad probe`): sections,
+  cavities and openings at exact coordinates, so "will my dragon fit in this
+  egg?" gets a number for an answer.
+- **Never scales it to fit.** Scaling shrinks screw holes, clearances and walls
+  with it; the change is cut or added where it is needed.
+- **Re-colours it for the AMS:** a filament per object, height splits, inlays,
+  or paint on a patch of the model's own surface, proven by a real slice.
+- **Re-checks what the designer's printer forgave:** bridge spans, overhangs,
+  thin walls and folded surfaces, on your printer and your nozzle.
+- **Keeps their files theirs.** Downloaded models stay out of git, and the
+  publish guard refuses them; the designer's name and link go in the part's notes.
+
+### Real prints
+
+All remixes, so the links go to the originals: their licences keep the files
+with their designers.
+
+<!--
+Photos of parts made with printcad go in docs/gallery/ (see the README
+there), then here as:
+
+| ![name](docs/gallery/name.png) | **[name](MakerWorld model URL)**: one line on what was hard about it |
+-->
+
+| | |
+|---|---|
+| ![Colour-coded knob caps on an M-VAVE FM-1 synth: lilac bodies, blue, green, yellow and red tops on the four track knobs, tan tops on the other four](docs/gallery/fm1-knobs.png) | **FM-1 knob caps**, remixed from Rico2k1's [Sloop Knob Caps](https://makerworld.com/en/models/3414918-sloop-knob-caps-for-the-m-vave-fm-1-sloop-firmware). A colour plan in six filaments over two plates, each track knob matched to its colour on the synth's screen. The designer's dished tops printed as terraces on the first plate, so the tops became flat colour skins over a filled pocket. The bore fit was settled with gauge rings first: one filament left the caps wobbling on the stock knobs, and the slim caps print 0.05 mm tighter than the rest. |
+| ![The synth with its knob caps, sitting in a lilac desk stand at 35 degrees](docs/gallery/fm1-stand.png) | In chilln.'s [FM-1 Stand Lite 35°](https://makerworld.com/en/models/3565205-m-vave-fm-1-stand-lite-35deg), printed unmodified. It found a printcad bug: the first long part built from a downloaded mesh's own frame arrived off the plate, and the Studio slice failed. The fix has its own tests. The 35° tray's overhang WARN was read rather than hidden. Studio itself treats 30° as self-supporting, so the tray prints without supports, as the designer prints it. |
+| ![The lilac cover fitted over the synth, seen from the front: a raised skin over each knob cap, the four on the right standing on a wavy bar](docs/gallery/fm1-cover.png) | **FM-1 cover**, remixed from chilln.'s [FM-1 Front Cover](https://makerworld.com/en/models/3565784-m-vave-fm-1-front-cover). Its knob pockets fit the stock knobs (6.6 mm across), not the caps (up to 15 mm). Each pocket is now the cap's own outline, measured from the cap meshes, plus 0.75 mm, under a 1.6 mm skin. Each group stands on a wavy bar, kept clear of the buttons and the display by points in `spec.json`. A first version with smooth domes was built too, and dropped for looking oversized. |
+
+## A design conversation: the dragon egg
+
+Sometimes nothing downloadable fits. This egg, to hold a print-in-place
+folding-wing dragon, was designed from scratch in one conversation. Prompts
+are quoted as typed.
+
+> I need to find a dragon egg model that will fit our new folding wing
+> dragon [...] something with an internal space like 115x90 mm
+
+**Measure the candidates first.** Two downloaded eggs, sectioned every few mm:
+a 91–95 mm cavity behind an 85 mm opening. A 90 mm dragon can't get in, so
+Claude designed one in their style instead: a 102 mm cavity, 156 mm long, rows
+of teardrop scales, split at the equator.
+
+**On the way, the checks caught three things:** 112
+disconnected bodies (voids trapped under lifted scale tips, fixed with a keel
+under each scale), ~2400 mm² of steep overhang under the domed top (now a 45°
+point that prints unsupported), and a top half with no scales at all (an
+`intersection()` where a union was meant).
+
+> how does your collar fit compared to the ones I downloaded [...]?
+
+**Copy what works, then prove it.** Both downloads' collars were measured, and
+the egg got a three-lug twist lock. A collision test swept one half's mesh
+through the other: the petal tips caught the top's rim on the way down (5 mm³
+of overlap), so their inner face became a straight cylinder.
+
+> could we have the dots in the center line of the petals [...] people
+> naturally will use the peak of the petal to line it up
+
+**A request becomes arithmetic.** 34 petals can't share three gates 120° apart,
+so the scale pitch went from 10 to 10.4 mm: 33 = 3 × 11. Lugs, gates and
+alignment dots now sit on a petal's centre line, checked on the mesh.
+
+<p align="center">
+  <img src="docs/images/dragon-egg/marks.png" alt="The two egg halves, with the alignment marks on the centre lines of the crown's petals" width="60%">
+</p>
+
+> do the other eggs have scales down to the base, I notice ours do not.
+
+**Two options, built and measured, shown side by side:**
+
+<p align="center">
+  <img src="docs/images/dragon-egg/options-a-b.png" alt="Two versions of the egg side by side, labelled A: shallow scales to the base, and B: full scales to the base; they look almost identical" width="100%">
+</p>
+
+| base | steep overhang |
+|---|---|
+| A: shallow scales | 170 mm² |
+| B: full scales | 361 mm², 129 mm² of it at 60–70° |
+
+> Couldn't actually see a difference between the full scales or shallow scales.
+
+So A: the same look, with half the overhang.
+
+<p align="center">
+  <img src="docs/images/dragon-egg/final.png" alt="The finished dragon egg: a scaled bottom half with a crown of petals, and a pointed scaled top, side by side" width="70%">
+</p>
 
 ## How it works
 
@@ -80,24 +184,6 @@ in its filament colours:
 <p align="center">
   <img src="docs/images/views-colour_knobs.png" alt="views.png for the colour knobs: two isometric views, front and top, in charcoal with blue, yellow, red and green caps and white pointers, with scale bars" width="75%">
 </p>
-
-## Gallery
-
-Real prints, of other people's models remixed or set up here. Their licences
-keep the files with their designers, so the links go to the originals.
-
-<!--
-Photos of parts made with printcad go in docs/gallery/ (see the README
-there), then here as:
-
-| ![name](docs/gallery/name.png) | **[name](MakerWorld model URL)**: one line on what was hard about it |
--->
-
-| | |
-|---|---|
-| ![Colour-coded knob caps on an M-VAVE FM-1 synth: lilac bodies, blue, green, yellow and red tops on the four track knobs, tan tops on the other four](docs/gallery/fm1-knobs.png) | **FM-1 knob caps**, remixed from Rico2k1's [Sloop Knob Caps](https://makerworld.com/en/models/3414918-sloop-knob-caps-for-the-m-vave-fm-1-sloop-firmware). A colour plan in six filaments over two plates, each track knob matched to its colour on the synth's screen. The designer's dished tops printed as terraces on the first plate, so the tops became flat colour skins over a filled pocket. The bore fit was settled with gauge rings first: one filament left the caps wobbling on the stock knobs, and the slim caps print 0.05 mm tighter than the rest. |
-| ![The synth with its knob caps, sitting in a lilac desk stand at 35 degrees](docs/gallery/fm1-stand.png) | In chilln.'s [FM-1 Stand Lite 35°](https://makerworld.com/en/models/3565205-m-vave-fm-1-stand-lite-35deg), printed unmodified. It found a printcad bug: the first long part built from a downloaded mesh's own frame arrived off the plate, and the Studio slice failed. The fix has its own tests. The 35° tray's overhang WARN was read rather than hidden. Studio itself treats 30° as self-supporting, so the tray prints without supports, as the designer prints it. |
-| ![The lilac cover fitted over the synth, seen from the front: a raised skin over each knob cap, the four on the right standing on a wavy bar](docs/gallery/fm1-cover.png) | **FM-1 cover**, remixed from chilln.'s [FM-1 Front Cover](https://makerworld.com/en/models/3565784-m-vave-fm-1-front-cover). Its knob pockets fit the stock knobs (6.6 mm across), not the caps (up to 15 mm). Each pocket is now the cap's own outline, measured from the cap meshes, plus 0.75 mm, under a 1.6 mm skin. Each group stands on a wavy bar, kept clear of the buttons and the display by points in `spec.json`. A first version with smooth domes was built too, and dropped for looking oversized. |
 
 ## Quick start
 

@@ -34,10 +34,36 @@ def test_a_missing_python_package_is_required_and_fails(monkeypatch, capsys):
 
 
 def test_missing_openscad_says_how_to_fix_it(monkeypatch, capsys):
-    monkeypatch.setattr(doctor.shutil, "which", lambda name: None)
+    import scad_exe
+    monkeypatch.setattr(scad_exe, "find_openscad", lambda: (None, False))
     _only(monkeypatch, doctor.check_openscad)
     assert doctor.report(doctor.collect()) == 1
     assert "fix: ./setup.sh" in capsys.readouterr().out
+
+
+def test_openscad_without_manifold_warns(monkeypatch, capsys):
+    # Ubuntu's 2021.01 package: it builds, but CGAL takes minutes on a heavy
+    # part. A warning, not a failure, so setup can still finish.
+    import scad_exe
+    monkeypatch.setattr(scad_exe, "find_openscad", lambda: ("/usr/bin/openscad", False))
+    _only(monkeypatch, doctor.check_openscad)
+    assert doctor.report(doctor.collect()) == 0
+    out = capsys.readouterr().out
+    assert "[WARN] OpenSCAD" in out and "no manifold" in out
+
+
+def test_manifold_detected_in_snapshot_help_text(monkeypatch):
+    # Snapshots spell it 'Manifold'; a lowercase-only match missed it.
+    import scad_exe
+
+    class R:
+        stdout = "  --backend arg   'CGAL' (old/slow) or 'Manifold' (new/fast) [default]"
+        stderr = ""
+
+    scad_exe.supports_manifold.cache_clear()
+    monkeypatch.setattr(scad_exe.subprocess, "run", lambda *a, **k: R())
+    assert scad_exe.supports_manifold("/fake/openscad")
+    scad_exe.supports_manifold.cache_clear()
 
 
 def test_optional_warnings_do_not_fail(monkeypatch, capsys):

@@ -28,7 +28,8 @@ def proj() -> Path:
 @pytest.fixture
 def openscad() -> str:
     """Skip a test that needs a real OpenSCAD build when none is installed."""
-    exe = shutil.which("openscad") or shutil.which("openscad-nogui")
+    import scad_exe
+    exe, _ = scad_exe.find_openscad()
     if exe is None:
         pytest.skip("openscad not installed")
     return exe

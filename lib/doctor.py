@@ -89,12 +89,16 @@ def check_apt() -> Result:
 
 
 def check_openscad() -> Result:
-    exe = shutil.which("openscad")
+    import scad_exe
+    exe, manifold = scad_exe.find_openscad()
     if not exe:
         return Result("OpenSCAD", MISS, "not on PATH", "every .scad part", "./setup.sh", required=True)
     r = _run([exe, "--version"])
     v = ((r.stdout or r.stderr).strip().splitlines() or ["?"])[0] if r else "?"
-    return Result("OpenSCAD", OK, v, "every .scad part")
+    if not manifold:
+        return Result("OpenSCAD", WARN, f"{v} at {exe}, no manifold backend (slow builds)",
+                      "every .scad part", "./setup.sh, or set PRINTCAD_OPENSCAD")
+    return Result("OpenSCAD", OK, f"{v} at {exe}", "every .scad part")
 
 
 def check_bosl2() -> Result:

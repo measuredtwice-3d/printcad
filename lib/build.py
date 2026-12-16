@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import functools
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+import scad_exe
 
 PROJ = Path(__file__).resolve().parent.parent
 # Where parts live and where builds land. The test suite's tmp_parts fixture
@@ -61,13 +61,6 @@ OPENSCAD_FATAL_WARNINGS = (
     "could not be converted",
 )
 
-
-
-
-@functools.lru_cache(maxsize=4)
-def _supports_manifold(openscad: str) -> bool:
-    r = subprocess.run([openscad, "--help"], capture_output=True, text=True)
-    return "manifold" in (r.stdout + r.stderr)
 
 
 def part_dir(name: str) -> Path:
@@ -407,7 +400,7 @@ def _build_multi(name: str, objects: list[dict]) -> Path:
 
 
 def _build_scad(src: Path, stl: Path, params: dict) -> None:
-    openscad = shutil.which("openscad") or shutil.which("openscad-nogui")
+    openscad, manifold = scad_exe.find_openscad()
     if not openscad:
         raise SystemExit(
             "openscad is not on PATH. Install a development snapshot:\n"
@@ -416,10 +409,12 @@ def _build_scad(src: Path, stl: Path, params: dict) -> None:
         )
 
     cmd = [openscad, "--export-format", "binstl"]
-    if _supports_manifold(openscad):
+    if manifold:
         # 10-100x faster on heavy boolean stacks; a gridfinity bin goes from
         # minutes to well under a second.
         cmd.append("--backend=manifold")
+    else:
+        scad_exe.warn_slow_once(openscad)
     for k, v in params.items():
         cmd += ["-D", f"{k}={_scad_literal(v)}"]
     cmd += ["-o", str(stl), str(src)]

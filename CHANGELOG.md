@@ -8,6 +8,12 @@ tested on ([STUDIO-VERSIONS.md](STUDIO-VERSIONS.md)).
 
 ## [Unreleased]
 
+- `./cad build` finds the OpenSCAD snapshot in `~/.local/bin` even when a
+  shell leaves it off PATH (it used to fall back to Ubuntu's 2021.01 and grind
+  through CGAL for minutes), and warns when the OpenSCAD it runs has no
+  Manifold backend. `./cad doctor` shows which OpenSCAD it found and WARNs on
+  a slow one. `PRINTCAD_OPENSCAD` picks one by hand.
+
 ## [0.1.0] - 2026-12-16
 
 The first public release. Tested with Bambu Studio 02.09.02.65.

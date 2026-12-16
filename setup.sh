@@ -97,7 +97,10 @@ if [ ! -x "$HOME/.local/bin/openscad" ]; then
     ln -sf "$HOME/.local/opt/openscad/AppRun" "$HOME/.local/bin/openscad"
     rm -rf "$TMP"
 fi
-echo "openscad: $(openscad --version 2>&1 | head -1)"
+# Report the OpenSCAD printcad will actually use (lib/scad_exe.py): a shell
+# without ~/.local/bin on PATH would otherwise show Ubuntu's 2021.01 here.
+SCAD=$(.venv/bin/python -c 'import sys; sys.path.insert(0, "lib"); import scad_exe; print(scad_exe.find_openscad()[0] or "")')
+echo "openscad: ${SCAD:-none found} ($("${SCAD:-false}" --version 2>&1 | head -1))"
 
 # --- BOSL2 -----------------------------------------------------------------
 BOSL="$HOME/.local/share/OpenSCAD/libraries/BOSL2"

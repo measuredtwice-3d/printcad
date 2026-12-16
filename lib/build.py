@@ -200,7 +200,11 @@ def _attach_settings(name: str, threemf: Path) -> None:
                         line += f"; {n} triangles of {o} painted"
                 print(line)
         intent = print_intent.load_intent(name).get("intent", "standard")
-        fil = f" | {filament}" if filament else ""
+        # Say when nothing was chosen: dragon_egg was built for a silk roll in
+        # PLA Basic's settings because its print.json named no filament, and
+        # the build line said nothing about it.
+        fil = (f" | {filament}" if filament
+               else f" | {print_profile.DEFAULT_FILAMENT} (default: print.json names no filament)")
         if filament2:
             fil += f" + {filament2} (support interface)"
         print(f"  settings [{intent}] {print_profile.describe(settings)}{fil}")

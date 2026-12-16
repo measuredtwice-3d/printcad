@@ -3,8 +3,12 @@
 **Hand Claude a model you downloaded, or describe one from scratch, and get a printable 3MF back.**
 
 <p align="center">
-  <img src="docs/images/examples.png" alt="The example parts: four multi-colour knobs, a cable arch, an L bracket, a three-compartment tray, a gridfinity bin and a gridfinity baseplate" width="100%">
+  <img src="docs/images/parts.png" alt="Six parts made with printcad, in their filament colours: the scaled dragon egg, lilac FM-1 knob caps with coloured tops, a lilac FM-1 cover with raised pockets over the caps, a two-colour Yoto label jig, a grey spirit box prop in six parts, and a yellow articulated crystal dragon" width="100%">
 </p>
+
+<sub>Parts made with printcad. The remixes credit their designers: knob caps
+after Rico2k1, cover after chilln., crystal dragon after 像素 (all on
+MakerWorld). Only the pictures are published here, never the models.</sub>
 
 Claude writes the model as code (build123d or OpenSCAD). This pipeline
 **measures** the result: walls, overhangs, bridge spans, bed contact, whether
@@ -200,11 +204,13 @@ hole-margin check sent the screw holes back three times before they had a full
 diameter of wall to the edge ([its notes](parts/cable_arch/NOTES.md)).
 
 When a shape question is left that numbers cannot settle, it renders the part
-in its filament colours:
+in its filament colours. Every build writes `views.png`: two isometric views,
+front and top, every object on every plate, with the overall size and scale
+bars. These two are the real files from two printed parts:
 
-<p align="center">
-  <img src="docs/images/views-colour_knobs.png" alt="views.png for the colour knobs: two isometric views, front and top, in charcoal with blue, yellow, red and green caps and white pointers, with scale bars" width="75%">
-</p>
+| spirit box prop: six objects over three plates | Yoto label jig: hinged frame, base and sliding bar |
+|---|---|
+| ![views.png for the spirit box prop: two isometric views, front and top, of the grey case halves, the antenna, six dowel pins, the black dial face with engraved scale and the orange pointer, with scale bars](docs/images/views-spirit_box.png) | ![views.png for the Yoto label jig: two isometric views, front and top, of the turquoise base, the yellow hinged frame and the yellow sliding bar, with scale bars](docs/images/views-yoto_label_jig.png) |
 
 ## Quick start
 

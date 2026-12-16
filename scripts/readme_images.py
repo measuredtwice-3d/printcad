@@ -1,8 +1,9 @@
 """Rebuild the README's images in docs/images/.
 
-  examples.png      every example part, front-left isometric, in its filament
-                    colours, on a transparent background so it reads in
-                    GitHub's light and dark themes
+parts.png and views-*.png are not rebuilt here: they show parts made with
+printcad whose models are not in this repo (parts.png uses shot() and grid()
+below; the views are `./cad view` output as written).
+
   before-after.png  cable_arch built with CHANNELS = 1, with the ceiling
                     `./cad check` fails painted red, beside the ribbed arch
                     that clears it
@@ -100,17 +101,6 @@ def part_bodies(part):
     return R._load(f if f.exists() else out / "part.3mf")[0]
 
 
-def examples():
-    parts = [("colour_knobs", "colour_knobs · six filaments, two plates"),
-             ("cable_arch", "cable_arch · fixed by a check"),
-             ("l_bracket", "l_bracket · build123d"),
-             ("tray", "tray · OpenSCAD"),
-             ("gf_bin_2x1x3", "gridfinity bin · just parameters"),
-             ("gf_baseplate_4x2", "gridfinity baseplate · just parameters")]
-    tiles = [(shot(part_bodies(p), ISO), label, LABEL) for p, label in parts]
-    grid(tiles, 3, 760, 470, IMAGES / "examples.png")
-
-
 def before_after():
     """The draft as `./cad check` sees it, beside the part that passes."""
     scratch = root / "out" / "cable_arch" / "readme_flat.stl"
@@ -144,5 +134,4 @@ def before_after():
 
 if __name__ == "__main__":
     IMAGES.mkdir(parents=True, exist_ok=True)
-    examples()
     before_after()

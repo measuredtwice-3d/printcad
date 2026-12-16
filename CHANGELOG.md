@@ -25,7 +25,8 @@ Tested with Bambu Studio 02.09.02.65.
 - The build's settings line says when a part's `print.json` names no filament
   and Bambu PLA Basic is being used by default.
 - README leads with remixing downloaded models, the gallery beside it, and the
-  dragon egg's design conversation.
+  dragon egg's design conversation. It opens on six real parts made with
+  printcad instead of the demo parts, and shows two real `views.png` sheets.
 - New example part `dragon_egg`: a two-part scaled egg with a collision-tested
   twist lock, and its full design record in `process/PROCESS.md`.
 

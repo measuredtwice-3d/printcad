@@ -1,17 +1,9 @@
-"""Rebuild the README's images in docs/images/.
+"""Render helpers for the README's images in docs/images/.
 
-parts.png and views-*.png are not rebuilt here: they show parts made with
-printcad whose models are not in this repo (parts.png uses shot() and grid()
-below; the views are `./cad view` output as written).
-
-  before-after.png  cable_arch built with CHANNELS = 1, with the ceiling
-                    `./cad check` fails painted red, beside the ribbed arch
-                    that clears it
-
-Build the parts first:
-
-    ./cad sweep --build
-    .venv/bin/python scripts/readme_images.py
+shot() renders built parts on a transparent background, so a picture reads
+in GitHub's light and dark themes; grid() lays shots out with labels.
+parts.png was made with these from parts whose models are not in this repo;
+the views-*.png are `./cad view` output as written.
 """
 import os
 import sys
@@ -26,14 +18,11 @@ import vtk                                           # noqa: E402
 from PIL import Image, ImageDraw, ImageFont          # noqa: E402
 from vtk.util import numpy_support as ns             # noqa: E402
 
-import build                                         # noqa: E402
-import inspect_mesh                                  # noqa: E402
 import render as R                                   # noqa: E402
 
 IMAGES = root / "docs" / "images"
 LABEL = (128, 132, 140, 255)       # mid grey: legible on white and on GitHub dark
 ISO = R.VIEWS[0][1]
-INTO_TUNNEL = (-0.8, -1.5, -0.5)   # front left, below the ceiling, looking up into it
 
 
 def shot(bodies, direction, size=(1400, 1050), fit=None) -> Image.Image:
@@ -99,39 +88,3 @@ def part_bodies(part):
     out = root / "out" / part
     f = out / f"{part}.3mf"
     return R._load(f if f.exists() else out / "part.3mf")[0]
-
-
-def before_after():
-    """The draft as `./cad check` sees it, beside the part that passes."""
-    scratch = root / "out" / "cable_arch" / "readme_flat.stl"
-    build._build_scad(root / "parts" / "cable_arch" / "part.scad", scratch, {"CHANNELS": 1})
-    report = inspect_mesh.inspect(scratch, None)
-    worst = report.metrics["bridges"][0]
-    span, (_, _, z) = worst["span_mm"], worst["xyz"]
-
-    after = part_bodies("cable_arch")
-    colour = after[0]["rgb"][0]
-    before = R._load(scratch)[0]
-    for b in before:
-        b["rgb"][:] = colour
-        tri = b["verts"][b["tris"]]
-        n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
-        n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
-        ceiling = (n[:, 2] < -0.98) & (np.abs(tri[:, :, 2].mean(1) - z) < 0.05)
-        b["rgb"][ceiling] = R._hex("#FF3B2F")
-    scratch.unlink()
-
-    # one frame for both, so the two are drawn at the same scale
-    frame = np.vstack([b["verts"] for b in after + before])
-    pair = [shot(before, INTO_TUNNEL, fit=frame), shot(after, INTO_TUNNEL, fit=frame)]
-    box = pair[1].getbbox()
-    lo = min(box[1], pair[0].getbbox()[1])
-    box = (min(box[0], pair[0].getbbox()[0]), lo, max(box[2], pair[0].getbbox()[2]), box[3])
-    tiles = [(pair[0].crop(box), f"one tunnel: FAIL, a {span:.0f} mm bridge", (214, 64, 56, 255)),
-             (pair[1].crop(box), "with a rib: two 12.8 mm bridges, ok", (46, 160, 67, 255))]
-    grid(tiles, 2, 900, 400, IMAGES / "before-after.png")
-
-
-if __name__ == "__main__":
-    IMAGES.mkdir(parents=True, exist_ok=True)
-    before_after()

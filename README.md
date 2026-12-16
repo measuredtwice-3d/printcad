@@ -159,49 +159,36 @@ flowchart LR
 ```
 
 Every build is checked before you see it. This is what Claude reads back for
-the example bracket:
+the dragon egg:
 
 ```text
-l_bracket: PASS
+dragon_egg: WARN
 
-  [ok  ] closed surface: closed manifold solid
-  [ok  ] bodies: single connected body
-  [ok  ] build volume: 45.00 x 40.00 x 50.00 mm fits 256x256x256
-  [ok  ] material: 18.43 cm3 -> 23.2 g / 7.7 m at 100% infill (less in practice)
-  [ok  ] bed adhesion: 1782 mm2 flat on the plate
-  [ok  ] overhangs: nothing steeper than 45 deg
+  [ok  ] egg_bottom: closed surface: closed manifold solid
+  [ok  ] egg_bottom: bodies: 1 bodies, as declared
+  [ok  ] egg_top: closed surface: closed manifold solid
+  [ok  ] egg_top: bodies: 1 bodies, as declared
+  [ok  ] build volume: 232.72 x 115.62 x 104.33 mm fits 256x256x256
+  [ok  ] material: 268.04 cm3 -> 337.7 g / 111.4 m at 100% infill (less in practice)
+  [ok  ] bed adhesion: 4543 mm2 flat on the plate
+  [WARN] overhangs: 166 mm2 (0.1% of the surface) overhangs past 45 deg — 166 mm2
+         (100% of that) is a genuine steep wall, not a flat bridge; needs support
+         or a reorient.
   [ok  ] bridges: no flat ceiling in the air
-  [ok  ] wall thickness: thinnest wall 5.00 mm (>= 0.8)
-  [ok  ] narrow openings: no opening narrower than 0.45 mm across 2 section(s)
+  [ok  ] wall thickness: thinnest wall 1.75 mm (>= 0.8)
+  [ok  ] narrow openings: no opening narrower than 0.45 mm across 5 section(s)
+  [ok  ] hole margins: 1 through-hole(s); thinnest wall to an edge 1.29 mm
   [ok  ] orientation: as modelled is the better way up
-  [ok  ] spec x: 45.00 mm, wanted 45.0 +/- 0.2
+  [ok  ] openings collar (the dragon goes through here): 2 opening(s) at z=66.00,
+         largest 99.00 x 99.00 mm
+  [WARN] support agreement: 166 mm2 of genuinely steep overhang, but the print
+         settings say enable_support=0
 ```
 
-When something is wrong it says where and what to do about it. The example
-cable arch keeps a single wide tunnel as a switch (`CHANNELS = 1`) to show
-this: printed as modelled, that ceiling is a bridge across 28 mm of air.
-
-```text
-  [FAIL] bridges: a bridge spans 28.0 mm at (0.0, -11.9, z 12.00) — past 25 mm
-         the P2S does not bridge it: reorient so it becomes a wall, chamfer its
-         edges 45 deg (narrows it by twice the chamfer height), or rib it at
-         <= 15 mm
-```
-
-The last suggestion is the one that keeps the part low: a centre rib, which
-leaves two 12.8 mm bridges, well inside what the P2S lays across air.
-
-<p align="center">
-  <img src="docs/images/before-after.png" alt="The cable arch before and after: on the left the flat tunnel ceiling the check failed, painted red; on the right the same arch with a centre rib, two short bridges that pass" width="100%">
-</p>
-
-The check still WARNs that 8% of the surface faces down, and says in the same
-line that for a flat ceiling the span decides, not the area. A WARN asks for a
-judgement rather than a fix, and the part's notes record this one.
-
-That one is a demonstration. This one really happened: building the arch, the
-hole-margin check sent the screw holes back three times before they had a full
-diameter of wall to the edge ([its notes](parts/cable_arch/NOTES.md)).
+A WARN asks for a judgement rather than a fix. Here the 166 mm² is the roots
+of the shallow scales just above the bed, under 1 mm proud. They print
+unsupported, and supports would scar every scale above them, so the part's
+[notes](parts/dragon_egg/NOTES.md) record why it stays.
 
 When a shape question is left that numbers cannot settle, it renders the part
 in its filament colours. Every build writes `views.png`: two isometric views,

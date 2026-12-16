@@ -8,7 +8,7 @@
 
 <sub>Parts made with printcad. The remixes credit their designers: knob caps
 after Rico2k1, cover after chilln., crystal dragon after 像素 (all on
-MakerWorld). Only the pictures are published here, never the models.</sub>
+MakerWorld).</sub>
 
 Claude writes the model as code (build123d or OpenSCAD). This pipeline
 **measures** the result: walls, overhangs, bridge spans, bed contact, whether

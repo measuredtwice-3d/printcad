@@ -1,12 +1,22 @@
 {
- "intent": "standard",
- "filament": "Generic PLA Silk @BBL P2S",
- "overrides": {"outer_wall_speed": "40"},
- "filament_overrides": {
-  "nozzle_temperature": ["225"],
-  "nozzle_temperature_initial_layer": ["225"],
-  "textured_plate_temp": ["60"],
-  "textured_plate_temp_initial_layer": ["60"]
- },
- "notes": "Two halves on one plate, both upright as assembled. No supports: the only steep faces are 45-55 deg scale roots low on the bottom half (NOTES.md)."
+  "intent": "standard",
+  "notes": "Two halves on one plate, both upright as assembled. No supports: the only steep faces are 45-55 deg scale roots low on the bottom half (NOTES.md). Printed in a silk PLA (SUNLU Silk PLA+ tri-colour) on Generic PLA Silk: 225 C because silk shines more hotter, a 60 C textured plate (that roll's label maximum, for first-layer grip in a cold room), and a 40 mm/s outer wall for gloss. For another PLA, drop the overrides or name its preset; see the print-settings skill's third-party-filament.md.",
+  "filament": "Generic PLA Silk @BBL P2S",
+  "overrides": {
+    "outer_wall_speed": "40"
+  },
+  "filament_overrides": {
+    "nozzle_temperature": [
+      "225"
+    ],
+    "nozzle_temperature_initial_layer": [
+      "225"
+    ],
+    "textured_plate_temp": [
+      "60"
+    ],
+    "textured_plate_temp_initial_layer": [
+      "60"
+    ]
+  }
 }

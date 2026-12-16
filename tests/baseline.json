@@ -1,5 +1,5 @@
 {
- "commit": "1bd69dd",
+ "commit": "b0889d0",
  "generated": "2026-12-16",
  "parts": {
   "cable_arch": {
@@ -324,8 +324,8 @@
     "enable_prime_tower": "0",
     "enable_support": "0",
     "fan_min_speed": "100",
-    "filament_max_volumetric_speed": "21",
-    "filament_settings_id": "Bambu PLA Basic @BBL P2S - printcad",
+    "filament_max_volumetric_speed": "7.5",
+    "filament_settings_id": "Generic PLA Silk @BBL P2S - printcad",
     "flush_into_support": "1",
     "flush_multiplier": "1",
     "gap_infill_speed": [
@@ -340,15 +340,11 @@
      "600"
     ],
     "layer_height": "0.2",
-    "nozzle_temperature": "220",
-    "outer_wall_speed": [
-     "200",
-     "500",
-     "500"
-    ],
+    "nozzle_temperature": "225",
+    "outer_wall_speed": "40",
     "overhang_fan_threshold": "50%",
     "print_settings_id": "0.20mm Standard @BBL P2S - printcad",
-    "slow_down_layer_time": "4",
+    "slow_down_layer_time": "8",
     "sparse_infill_density": "15%",
     "sparse_infill_pattern": "gyroid",
     "sparse_infill_speed": [
@@ -357,7 +353,7 @@
      "600"
     ],
     "support_interface_filament": "0",
-    "textured_plate_temp": "55",
+    "textured_plate_temp": "60",
     "wall_loops": "2"
    },
    "status": "warn"

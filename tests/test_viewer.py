@@ -86,3 +86,14 @@ def test_sync_env_var_keeps_the_push_inline(monkeypatch):
     assert viewer.detached() is True
     monkeypatch.setenv("PRINTCAD_VIEWER_SYNC", "1")
     assert viewer.detached() is False
+
+
+def test_viewer_client_still_has_what_printcad_calls():
+    """push() and configure() swallow exceptions so a build never fails over
+    the viewer, which means an upgrade that renames something would turn the
+    live view off silently."""
+    import ocp_vscode
+
+    for name in ("Camera", "set_port", "status", "show", "set_viewer_config",
+                 "save_screenshot", "show_clear"):
+        assert hasattr(ocp_vscode, name), name

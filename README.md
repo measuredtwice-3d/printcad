@@ -45,7 +45,6 @@ What printcad does with a download:
 
 ### Real prints
 
-
 <!--
 Photos of parts made with printcad go in docs/gallery/ (see the README
 there), then here as:

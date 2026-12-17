@@ -219,3 +219,22 @@ Collision test rerun after every step: it goes on straight down, twists
 25° to lock, holds, and stops 2° past either end.
 
 ![two-row crown, first row nested](06-two-row-crown-nests.png)
+
+## 11. The second print
+
+Printed 2026-12-17 in the same SUNLU silk tri-colour.
+
+> New egg finished and looking great, still looks like we have quite a bit
+> of space, we can probably shrink it a bit more
+
+From the user's photos:
+
+- **Seam.** The two splayed crown rows run straight into the top's first
+  row, which sits between their tips. There's no band and no ring line, so
+  the join reads as more scales.
+- **Fit.** Folded the way it's stored, the dragon now lies in the bottom
+  half alone (after the first print it filled the top half, with a bit of
+  tail in the bottom). The top goes on over nothing.
+- **Next.** Shrink again. Nothing has changed yet. The lock, socket and
+  1.8 mm behind the slots scale with `egg_k`, so the collision test has to
+  be rerun after any change.

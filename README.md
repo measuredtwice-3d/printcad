@@ -183,6 +183,21 @@ step: the top still goes on, twists to lock, and holds.
   <img src="docs/images/dragon-egg/first-print-vs-now.png" alt="The closed egg as first printed, with a plain band and a ring line at the seam, beside the egg after the first print, slightly smaller, with splayed green scales nesting into the gold top's first row" width="80%">
 </p>
 
+### The second print
+
+> New egg finished and looking great, still looks like we have quite a bit
+> of space, we can probably shrink it a bit more
+
+**The join is hidden.** Printed in the same silk tri-colour, the two splayed
+crown rows look like more scales, and the top's first row sits between their
+tips. There's no plain band and no ring. The dragon still has room: folded,
+it now fits in the bottom half alone, and the top goes on empty. So the next
+step is to make it smaller again.
+
+<p align="center">
+  <img src="docs/images/dragon-egg/second-print-photos.jpg" alt="Three photos of the second print in silk tri-colour filament. Left: the closed egg in a hand, the bottom half's two crown rows running straight into the top's scales with no band between them. Middle: the folding-wing dragon perched on the rim of the open bottom half, wings spread. Right: from above, the dragon folded up inside the bottom half, with the empty top half beside it" width="100%">
+</p>
+
 The egg is one of the example parts (`./cad all dragon_egg`), and every prompt,
 measurement and render along the way is in its
 [design record](parts/dragon_egg/process/PROCESS.md).

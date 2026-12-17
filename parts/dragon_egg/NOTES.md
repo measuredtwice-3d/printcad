@@ -21,6 +21,13 @@ across, standing taller. The user judged the first egg "far too big" and
 asked for 1.5 mm off the radius, the length scaled to match, and a thinner
 shell to save filament and time.
 
+**After the second print (2026-12-17, the "now" column below):** the
+user said it was "looking great". The seam is hidden, and the two crown rows
+and the top's first row read as continuous scales. Folded, the dragon fits in
+the bottom half alone and the top is empty, so there is "quite a bit of
+space". The user expects to shrink it again. That's open, and no new size
+has been chosen yet.
+
 ## Size
 
 | | first print | now |

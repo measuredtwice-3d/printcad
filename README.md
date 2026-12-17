@@ -16,10 +16,6 @@ the pocket actually admits the thing that goes in it. Claude iterates on the
 numbers until it is right, and hands you a 3MF that opens in Bambu Studio with
 the print settings already in it.
 
-The point is that the agent gets objective feedback instead of its own opinion
-of a render. That is what stops it confidently handing you a part with a hole
-in it.
-
 Built for a **Bambu Lab P2S with AMS**; most of it applies to any FDM printer.
 
 ## Remix what you download
@@ -49,8 +45,6 @@ What printcad does with a download:
 
 ### Real prints
 
-All remixes, so the links go to the originals: their licences keep the files
-with their designers.
 
 <!--
 Photos of parts made with printcad go in docs/gallery/ (see the README

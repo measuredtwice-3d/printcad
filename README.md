@@ -141,6 +141,10 @@ plain band showed above them, and its 45° return read as a ring round the
 egg. The dragon went in with room to spare: standing up, ~141 mm tall, within
 1.5–2 mm of the collar.
 
+<p align="center">
+  <img src="docs/images/dragon-egg/first-print-photos.jpg" alt="Three photos of the first print in silk tri-colour filament. Left: the closed egg in a hand, a plain band visible above the bottom half's petals. Middle: the folding-wing dragon perched on the rim of the open bottom half. Right: the dragon standing upright in the bottom half, rising well above the rim" width="100%">
+</p>
+
 > I want to make the changes by bringing the radius in by 1.5 mm
 
 > if we shrink the radius to make it a tighter fit shouldn't the height

@@ -98,20 +98,19 @@ alignment dots now sit on a petal's centre line, checked on the mesh.
 
 > do the other eggs have scales down to the base, I notice ours do not.
 
-**Two options, built and measured, shown side by side:**
-
-<p align="center">
-  <img src="docs/images/dragon-egg/options-a-b.png" alt="Two versions of the egg side by side, labelled A: shallow scales to the base, and B: full scales to the base; they look almost identical" width="100%">
-</p>
-
-| base | steep overhang |
-|---|---|
-| A: shallow scales | 170 mm² |
-| B: full scales | 361 mm², 129 mm² of it at 60–70° |
+**Two options, built and measured.** Rendered side by side, they looked the
+same.
 
 > Couldn't actually see a difference between the full scales or shallow scales.
 
-So A: the same look, with half the overhang.
+The difference is under the egg, where the slicer sees it. Here is the foot
+from below, with every face steeper than 45° in red:
+
+<p align="center">
+  <img src="docs/images/dragon-egg/options-a-b.png" alt="The foot of the egg from below, two versions side by side. A, shallow scales: a thin red line of steep overhang along the scale roots, 155 square mm. B, full scales: thick red blocks under every root, 365 square mm" width="100%">
+</p>
+
+So A: the same look, with less than half the overhang.
 
 > just above that collar, it looks like there is a blank space [...] it
 > might need another like half row of scales generating on the top half of

@@ -13,18 +13,30 @@ Hand measurement by the user, wings folded under and squashed up:
 circumference). They found it hard to measure and asked for extra room on
 the length. Not calipered: see `fit` if a first print is tight.
 
+**After the first print (2026-12-17)**, the dragon in hand: folded the way
+it is stored it fits in the top half with a bit of tail in the bottom.
+Standing in the bottom half it is ~141 mm tall (75 mm above the collar's
+top) and sits 1.5-2 mm inside the 99 mm opening, but squeezes to ~75 mm
+across, standing taller. The user judged the first egg "far too big" and
+asked for 1.5 mm off the radius, the length scaled to match, and a thinner
+shell to save filament and time.
+
 ## Size
 
-| | mm |
-|---|---|
-| cavity, widest (equator) | 102 |
-| opening (collar inside) | 99.0 |
-| cavity length, floor to apex | 156 |
-| outside, assembled | ~115 Ø × 165 (bottom 60 + top 104) |
+| | first print | now |
+|---|---|---|
+| opening (collar inside) | 99.0 | 96.0 |
+| cavity at the joint | 102 | 99 |
+| cavity, widest (thin shell) | 102 | 101.4 |
+| cavity length, floor to apex | 156 | 152 |
+| outside, egg body | ~111 Ø | ~108 Ø (~115 over the splayed crown) |
+| outside, assembled height | ~165 | ~159 |
+| shell | 4.4 | 3.2, 4.4 round the joint |
+| filament / time (Studio) | 154 g / 9 h 12 m | 142 g / 8 h 34 m |
 
-A round-ended 115 × 90 blob clears the cavity by 4.5 mm (tightest at the collar). One that shape up
-to ~125 mm long still fits, and an egg-shaped one up to ~130 mm. That was
-checked against the profile numerically, not assumed.
+Everything is the first print × 49.5/51 (`egg_k`), with the shell thinned
+from the inside away from the joint. Standing, the dragon has ~11 mm to the
+apex, in the narrow point; folded, plenty.
 
 ## Decisions
 
@@ -54,29 +66,47 @@ checked against the profile numerically, not assumed.
   hit the petals as the top goes on. A groove down the outside of the
   bottom, through the petals and two scale rows, was tried first; the user
   said it looked terrible, so it became the dots.
-- **Seam hidden the downloaded eggs' way.** The bottom's top row of
-  scales is stretched into a crown that rises 12 mm past the split, round a
-  plain band on the top's rim set back 0.8 mm (13 mm tall, 45° return).
-  The crown is an ordinary scale row (same teardrop, same row spacing,
-  half-pitch offset), and the rows below keep their tips. Nothing is cut
-  flat at the split: anything rising past it is trimmed only by the band's
-  clearance, a straight cylinder at the band's rim radius + 0.4. The first
-  version had hand-shaped petals over a row sliced flat at the split, and
-  the user saw it didn't blend. The clearance is a cylinder, not the egg's
-  curve, because following the curve inward made the tips catch the top's
-  rim as it went on (5 mm³ in the collision test). The downloaded eggs'
-  petals flare outward for the same reason.
-- **The top's first scale row sits on the band's edge** (centre 4 mm
-  above the band's return), with 33 scales, as many as the crown. It is
-  turned so that, once locked (top twisted 25°), each scale sits in the
-  notch between two petal tips. The rows used to start 8 mm higher, and
-  the assembled egg had a plain belt above the petals; the user spotted it
-  in the slicer before the first print (2026-12-16). Where the roots reach
-  the band they are cut by a 50° flare, not flat: a flat cut left 64 mm²
-  of ledge facing the bed. Collision test redone: still no contact going on
-  or twisting to lock, and it stops at −27° / +2°. (In a scratch harness
-  that loads egg.scad with `use <>`, set `$fn = 160`. It is not inherited,
-  and the coarse socket shows a false 0.9 mm³ overlap at each lug.)
+- **Seam: a splayed two-row crown, and the top's first row nests in it.**
+  The bottom's rim carries two ordinary scale rows (same teardrop, 13 mm,
+  half-pitch offset), splayed out 6° (`splay_deg`); the upper row's tips
+  stand 16 mm past the split. The upper row sits on a skin 0.8 mm outside
+  the clearance zone, so it is about as thick as any scale's relief. Round
+  them, the top's band is kept inside a cone: band_r (0.8 in from the egg
+  surface) at the rim, opening out at the splay angle. The top goes on
+  straight down, so a point on it passes every petal height above where it
+  ends up; with the petals leaning out the tightest is level with it, so a
+  cone is enough. Anything on the bottom inside that cone + 0.4 is cut.
+  The top's first row (33 scales, centre 12.3 mm above the split) sits in
+  the upper row's notches once locked, and the tips overlap it by ~4 mm,
+  like every other row. Below 16.5 mm it stays inside the cone, standing
+  out of a 0.8 mm recess in the band (from 7.2 mm, above the lock slots,
+  so the wall behind them is as printed; faded out by 19.5).
+  How it got here, all from the user's eye:
+  - hand-shaped petals over a row cut flat at the split: didn't blend;
+  - one crown row stretched to 12 mm past the split, round a 13 mm band
+    with a 45° return, the top's first row 4 mm above it: printed
+    2026-12-16; the band showed above the tips and the return read as a
+    ring round the egg;
+  - petals 16 mm, band with no step, first row just above: still a cut
+    line, or a plain strip, between the tips ("there should be the shape of
+    the next row of scales");
+  - first row nested in a recessed band, petals splayed (the user's idea):
+    the stretched 20 mm petals looked long and, standing free, thick; the
+    user suggested a second row halfway up.
+  The clearance is never the egg's own curve: following it inward made the
+  tips catch the top's rim as it went on (5 mm³ in the collision test).
+  Collision test (2026-12-17): no contact going on or through the twist,
+  stops at −27° / +2°, holds once locked. (In a scratch harness that loads
+  egg.scad, set `$fn = 160`; at the default the coarse socket shows a false
+  0.9 mm³ overlap at each lug.)
+- **Thin shell, thick joint.** 3.2 mm everywhere but the joint, where the
+  cavity stays at the first print's joint radius (49.5) from 1 mm below the
+  split to the socket roof's top, then opens out at 45° to the thin shell
+  (an overhang on the upright bottom, none on the rim-down top). So the
+  collar, socket, slots and the 1.8 mm behind them are exactly as printed.
+  Slicing at 3.2 vs 2.4 everywhere: 133 g / 8 h 08 vs 122 g / 7 h 34 (from
+  147 g / 8 h 52 at 4.4); the user picked thinner, 3.2 was taken as the
+  safer of the two. The scale keels sink 1.8 mm, leaving 1.4 mm to the cavity.
 - **Pointed top.** An elliptical dome put ~2400 mm² of >45° overhang on
   the cavity ceiling. Both downloaded eggs have the same ceiling. Here the
   profile carries on as a 45° cone once the ellipse gets flatter than that,
@@ -96,10 +126,13 @@ checked against the profile numerically, not assumed.
 
 ## The check
 
-- **WARN overhang 166 mm² / support agreement:** 69 mm² at 50–55° and
-  80 mm² at 55–60°, on the roots of the shallow scales 2–3.5 mm above the
-  bed, plus 17 mm² at 60–70° there and ~2 mm² on the crown, all on the
-  bottom half; the top has none. The roots are ≤1 mm proud and sit
+- **WARN overhang ~159 mm² / support agreement:** ~150 mm² on the roots
+  of the shallow scales 2–3.5 mm above the bed (as on the first print,
+  which needed no supports), ~3 mm² on the crown, and ~4 mm² of
+  tessellation where the top's cavity turns into its 45° cone. The roots are ≤1 mm proud and sit
   right on the first layers. It prints unsupported in PLA; supports would scar every scale above them.
 - The narrow-openings WARN from the dots (petal creases at seam + 3) went
-  away when the crown became a real scale row and the pitch moved to 10.4.
+  away when the crown became a real scale row and the pitch moved to 10.4
+  (10.2 on the smaller egg, to keep 33 = 3 × 11 round the crown).
+- The openings spec counts 3 at the collar: the crown's upper row overlaps
+  into a closed ring there (~108), besides the 96 mm collar and the top.

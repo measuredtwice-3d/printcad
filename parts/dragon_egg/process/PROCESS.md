@@ -166,3 +166,56 @@ loads `egg.scad` with `use <>` must set `$fn = 160`. It is not inherited,
 and the coarse socket shows a false 0.9 mm³ overlap at each lug.)
 
 ![the top's first row fills the seam](05-top-first-row-fills-the-seam.png)
+
+## 10. After the first print: the seam, the size, the shell
+
+Printed in SUNLU silk tri-colour, both halves.
+
+> It's finally printed, it looks good, but I'm seeing a few things that I
+> want fixed on it, mainly around the size of the collar or adding more
+> scales in, as it's not really hiding the join.
+
+From the user's photos: the petal tips stopped 2–3 mm short of the top's
+scales, a plain strip of band showed between them, and the band's 45°
+return read as a ring round the egg.
+
+**Size.** The dragon, standing in the bottom half, reached 75 mm above the
+collar (~141 mm tall), sat 1.5–2 mm inside the 99 mm opening, and squeezed
+to ~75 mm across.
+
+> I want to make the changes by bringing the radius in by 1.5 mm
+
+> if we shrink the radius to make it a tighter fit shouldn't the height
+> scale down too
+
+Everything scaled by 49.5/51: opening 96, cavity 152 long (from 156).
+
+**Seam**, in four tries, each judged from a render of the closed egg:
+
+1. Petals to 16 mm, the band with no step, the top's first row just above:
+   a cut line across the first row, or a plain strip.
+   > there should be the shape of the next row of scales, even if you
+   > don't see it
+2. First row lowered into the notches, the band recessed 0.8 mm round it,
+   so its scales stand out while staying clear of the petals.
+   > If needs be, you can splay the green row out a little bit
+3. Petals splayed 6°: the clearance becomes a cone, and the first row
+   gets real relief as it rises. But the one stretched petal row was now
+   ~20 mm long and, standing free, thick.
+   > It might make sense to put on another faux row of scales halfway up
+4. Two ordinary 13 mm rows, both splayed, the upper one on a thin skin.
+   The spacing is even from base to point.
+
+**Shell.**
+> would it also be possible to make the egg a little thinner, it used a
+> lot of filament and print time.
+
+Sliced: the shell's surfaces print solid and the inside sparse, so most
+filament is walls and scales. 3.2 mm saves ~10%, 2.4 mm ~17%. The shell is
+3.2 mm except round the joint, which stays 4.4 so the collar, socket and
+lock are as printed. Result: 142 g / 8 h 34 m, from 154 g / 9 h 12 m.
+
+Collision test rerun after every step: it goes on straight down, twists
+25° to lock, holds, and stops 2° past either end.
+
+![two-row crown, first row nested](06-two-row-crown-nests.png)

@@ -130,12 +130,62 @@ collision test was run again: still no contact going on or twisting to lock.
   <img src="docs/images/dragon-egg/seam-before-after.png" alt="The assembled egg around the seam, before and after: on the left a plain band shows between the petal tips and the top's first scales; on the right the top's first row comes down into the notches between the petals" width="100%">
 </p>
 
+### After the first print
+
+> It's finally printed, it looks good, but [...] it's not really hiding the
+> join.
+
+**The print shows what the slicer didn't.** From photos of the printed
+egg, the petal tips stopped 2–3 mm short of the top's scales. A strip of the
+plain band showed above them, and its 45° return read as a ring round the
+egg. The dragon went in with room to spare: standing up, ~141 mm tall, within
+1.5–2 mm of the collar.
+
+> I want to make the changes by bringing the radius in by 1.5 mm
+
+> if we shrink the radius to make it a tighter fit shouldn't the height
+> scale down too
+
+**One number, applied everywhere.** The whole egg scaled by 49.5/51: a 96 mm
+opening and a 152 mm cavity. The shell went from 4.4 to 3.2 mm, except a
+ring round the join, so the collar and lock are unchanged. Sliced, that's
+142 g and 8 h 34 m, down from 154 g and 9 h 12 m.
+
+**The seam took four tries, each judged on a render of the closed egg,** with
+the halves in two colours so the join is easy to see:
+
+<p align="center">
+  <img src="docs/images/dragon-egg/seam-stages.png" alt="Four close-ups of the closed egg at the seam, bottom half green and top gold. 1, as printed: a plain gold band with a ring line shows above the green petal tips. 2, taller petals: the band is gone but the gold scales are cut off in a line above the tips. 3, nested and splayed: the gold scales come down between the green tips, but the green petals are long. 4, two rows: two rows of normal green scales, with the gold row nesting between their tips" width="100%">
+</p>
+
+> there should be the shape of the next row of scales, even if you don't
+> see it
+
+From 2 to 3, the top's first row moved down between the petal tips. The band
+under it is recessed, so its scales still show their outline while staying
+clear of the petals as the top goes on.
+
+> If needs be, you can splay the green row out a little bit
+
+The petals lean out 6°. The top goes on straight down, so the clear zone it
+needs widens with height, and the scales between the tips get real relief.
+
+> It might make sense to put on another faux row of scales halfway up
+
+From 3 to 4, one stretched row of petals became two ordinary rows, so the
+spacing is even from base to point. The collision test was run after every
+step: the top still goes on, twists to lock, and holds.
+
+<p align="center">
+  <img src="docs/images/dragon-egg/first-print-vs-now.png" alt="The closed egg as first printed, with a plain band and a ring line at the seam, beside the egg after the first print, slightly smaller, with splayed green scales nesting into the gold top's first row" width="80%">
+</p>
+
 The egg is one of the example parts (`./cad all dragon_egg`), and every prompt,
 measurement and render along the way is in its
 [design record](parts/dragon_egg/process/PROCESS.md).
 
 <p align="center">
-  <img src="docs/images/dragon-egg/final.png" alt="The finished dragon egg: a scaled bottom half with a crown of petals, and a pointed scaled top, side by side" width="70%">
+  <img src="docs/images/dragon-egg/final.png" alt="The finished dragon egg, closed, bottom half green and top gold, beside a close-up of the seam where the two green crown rows nest into the gold top's scales" width="90%">
 </p>
 
 ## How it works
@@ -158,8 +208,8 @@ flowchart TD
 
 Simple jobs, like re-colouring a download or changing its print settings,
 often go straight through. A part made from scratch works best with you in the
-loop: the dragon egg went round nine times, each a request after looking at
-it, the last spotted in the slicer before the first print.
+loop: the dragon egg went round nine times before its first print, each a
+request after looking at it, and five more after, from photos of the print.
 
 Every build is checked before you see it. This is what Claude reads back for
 the dragon egg:
@@ -171,24 +221,24 @@ dragon_egg: WARN
   [ok  ] egg_bottom: bodies: 1 bodies, as declared
   [ok  ] egg_top: closed surface: closed manifold solid
   [ok  ] egg_top: bodies: 1 bodies, as declared
-  [ok  ] build volume: 232.72 x 115.62 x 104.33 mm fits 256x256x256
-  [ok  ] material: 268.04 cm3 -> 337.7 g / 111.4 m at 100% infill (less in practice)
-  [ok  ] bed adhesion: 4543 mm2 flat on the plate
-  [WARN] overhangs: 166 mm2 (0.1% of the surface) overhangs past 45 deg — 166 mm2
-         (100% of that) is a genuine steep wall, not a flat bridge; needs support
+  [ok  ] build volume: 231.73 x 115.19 x 101.44 mm fits 256x256x256
+  [ok  ] material: 219.43 cm3 -> 276.5 g / 91.2 m at 100% infill (less in practice)
+  [ok  ] bed adhesion: 4518 mm2 flat on the plate
+  [WARN] overhangs: 159 mm2 (0.1% of the surface) overhangs past 45 deg — 158 mm2
+         (99% of that) is a genuine steep wall, not a flat bridge; needs support
          or a reorient.
   [ok  ] bridges: no flat ceiling in the air
-  [ok  ] wall thickness: thinnest wall 1.75 mm (>= 0.8)
+  [ok  ] wall thickness: thinnest wall 1.98 mm (>= 0.8)
   [ok  ] narrow openings: no opening narrower than 0.45 mm across 5 section(s)
-  [ok  ] hole margins: 1 through-hole(s); thinnest wall to an edge 1.29 mm
+  [ok  ] hole margins: 1 through-hole(s); thinnest wall to an edge 1.31 mm
   [ok  ] orientation: as modelled is the better way up
-  [ok  ] openings collar (the dragon goes through here): 2 opening(s) at z=66.00,
-         largest 99.00 x 99.00 mm
-  [WARN] support agreement: 166 mm2 of genuinely steep overhang, but the print
+  [ok  ] openings collar (the dragon goes through here, 96) + the top's cavity
+         beside it + the inside of the crown's upper row: 3 opening(s) at z=65.10
+  [WARN] support agreement: 158 mm2 of genuinely steep overhang, but the print
          settings say enable_support=0
 ```
 
-A WARN asks for a judgement rather than a fix. Here the 166 mm² is the roots
+A WARN asks for a judgement rather than a fix. Here the ~158 mm² is the roots
 of the shallow scales just above the bed, under 1 mm proud. They print
 unsupported, and supports would scar every scale above them, so the part's
 [notes](parts/dragon_egg/NOTES.md) record why it stays.

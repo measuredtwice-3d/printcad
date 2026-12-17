@@ -8,6 +8,8 @@ tested on ([STUDIO-VERSIONS.md](STUDIO-VERSIONS.md)).
 
 ## [Unreleased]
 
+- The dragon_egg example, revised after its first print: 1.5 mm smaller, a 3.2 mm shell (4.4 round the joint), and a splayed two-row crown that the top's first row nests into, hiding the seam. The README tells the story with renders of each try.
+
 ## [0.1.1] - 2026-12-16
 
 Tested with Bambu Studio 02.09.02.65.

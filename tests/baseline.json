@@ -1,6 +1,6 @@
 {
- "commit": "1780f16",
- "generated": "2026-12-16",
+ "commit": "1cba8e2",
+ "generated": "2026-12-17",
  "parts": {
   "colour_knobs": {
    "checks": {
@@ -211,7 +211,7 @@
     "hole margins": "pass",
     "material": "pass",
     "narrow openings": "pass",
-    "openings collar (the dragon goes through here) + the top's cavity beside it; above z 65 so the crown ring of overlapping scales is not counted": "pass",
+    "openings collar (the dragon goes through here, 96) + the top's cavity beside it + the inside of the crown's upper row, which overlaps into a closed ring (~108); at z 65.1, just under the collar top (65.6)": "pass",
     "orientation": "pass",
     "overhangs": "warn",
     "support agreement": "warn",
@@ -219,11 +219,11 @@
    },
    "metrics": {
     "bbox_mm": [
-     232.72,
-     115.62,
-     104.33
+     231.73,
+     115.19,
+     101.44
     ],
-    "bed_contact_mm2": 4543,
+    "bed_contact_mm2": 4518,
     "egg_bottom_bodies": 1,
     "egg_bottom_degenerate_faces": 0,
     "egg_bottom_open_edges": 0,
@@ -232,11 +232,11 @@
     "egg_top_degenerate_faces": 0,
     "egg_top_open_edges": 0,
     "egg_top_watertight": true,
-    "overhang_bridge_mm2": 0,
-    "overhang_wall_mm2": 166,
-    "thickness_p1_mm": 1.75,
+    "overhang_bridge_mm2": 1,
+    "overhang_wall_mm2": 158,
+    "thickness_p1_mm": 1.98,
     "thin_fraction": 0.0,
-    "volume_cm3": 268.04
+    "volume_cm3": 219.43
    },
    "settings": {
     "curr_bed_type": "Textured PEI Plate",

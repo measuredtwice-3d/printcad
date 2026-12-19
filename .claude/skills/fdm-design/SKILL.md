@@ -21,6 +21,13 @@ These are what stop a dimensionally-correct part from being useless.
 | clearance between mating printed parts | 0.3 mm minimum |
 | locating seat for a real object | + 1.0 mm per side |
 
+The 0.3 mm row is the safe default. A long sliding joint can go tighter
+in silk: in SUNLU silk PLA at 230 °C, a 158 mm dovetail key with
+**0.15 mm per face** was a true friction fit, snug with no rattle
+(proven on the printed parts, 2026-12-19). At 0.3 per face, the same joint had a lot of slack.
+Don't go below 0.15 on a long slide, because friction builds along the length.
+For any other filament, prove it with a gauge first (see the `fit` skill).
+
 **Walls and features**
 - Minimum wall 0.8 mm (two perimeters). Prefer 1.2–2.0 mm for anything structural.
 - Nothing load-bearing thinner than 2 mm.

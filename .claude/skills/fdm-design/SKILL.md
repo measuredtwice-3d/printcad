@@ -18,15 +18,29 @@ These are what stop a dimensionally-correct part from being useless.
 | press fit (stays put) | nominal − 0.10 mm |
 | sliding fit (moves freely) | nominal + 0.20 mm |
 | loose fit / lid | nominal + 0.40 mm |
-| clearance between mating printed parts | 0.3 mm minimum |
 | locating seat for a real object | + 1.0 mm per side |
 
-The 0.3 mm row is the safe default. A long sliding joint can go tighter
-in silk: in SUNLU silk PLA at 230 °C, a 158 mm dovetail key with
-**0.15 mm per face** was a true friction fit, snug with no rattle
-(proven on the printed parts, 2026-12-19). At 0.3 per face, the same joint had a lot of slack.
-Don't go below 0.15 on a long slide, because friction builds along the length.
-For any other filament, prove it with a gauge first (see the `fit` skill).
+**Between two printed parts, choose the clearance per face by what the joint
+does.** Make it tight, not loose: a file fixes a tight joint in a minute, but
+a slack joint needs glue or a reprint.
+
+| printed-to-printed fit | per face |
+|---|---|
+| friction / locking joint, silk PLA | 0.15 mm (proven) |
+| friction / locking joint, PLA Basic / Matte | 0.20 mm (starting value) |
+| sliding part that must move freely | 0.30 mm |
+
+- **Silk 0.15:** a 158 mm dovetail key in SUNLU silk PLA at 230 °C, with a
+  40 mm/s outer wall, was a true friction fit, snug with no rattle
+  (2026-12-19). At 0.3 per face, the same joint had a lot of slack. Don't go
+  below 0.15 on a long slide, because friction builds along the length.
+- **Basic / Matte 0.20** is a reasoned starting value, not yet proven by a
+  print. The faster outer wall (200 mm/s in `standard`) prints slightly less
+  true than silk's 40, so allow a little more. Replace this note with the
+  result once a Basic friction joint has printed.
+- **Sliding 0.30:** a dovetail bar that has to run freely (PLA Basic).
+- For a new filament, or a joint that would cost a long reprint, prove the
+  value with a gauge first (see the `fit` skill).
 
 **Walls and features**
 - Minimum wall 0.8 mm (two perimeters). Prefer 1.2–2.0 mm for anything structural.

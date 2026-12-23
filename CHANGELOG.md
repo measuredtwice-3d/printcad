@@ -8,6 +8,10 @@ tested on ([STUDIO-VERSIONS.md](STUDIO-VERSIONS.md)).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+Tested with Bambu Studio 02.09.02.65.
+
 - The dragon_egg example, revised after its first print: 1.5 mm smaller, a 3.2 mm shell (4.4 round the joint), and a splayed two-row crown that the top's first row nests into, hiding the seam. The README tells the story with renders of each try.
 - `egg.scad` can now build a larger egg with deep, creased scales that line up from base to point (`nested`, `keel_h`, `scale_len` and others). The defaults still build the same example egg. The README story is shorter and ends with the third print, now on MakerWorld.
 - New: `./cad flush` adds flush objects to a multi-colour plate, so the purge from colour changes prints something useful. It takes a part or any Bambu Studio project, finds room for the models you name, sets Studio's flush options on them, and slices to show the waste saved beside the extra filament and time. A part can list its own as `flush_objects` in `print.json`. The README has a worked example.

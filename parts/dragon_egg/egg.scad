@@ -122,6 +122,23 @@ scale_pitch = 10.2; // circumferential pitch: 33 in the crown and the row below
 petal_th  = -3;     // ellipse parameter of the crown row's root
 scale_th  = 1.6;    // thickness of a scale
 scale_lift = 1.3;   // how far the tip stands off the shell
+scale_len  = 13;    // longest a scale gets (len_max); the crown's row 2 too
+keel_h     = 0;     // keeled scales: the whole face rises to a crease up the
+                    // middle, this much above the plain scale (0 = plain)
+nested     = 0;     // 1: every row has the crown's count, so each scale sits
+                    // between two of the row below all the way up; scales and
+                    // row spacing shrink with the egg's girth. 0: rows count
+                    // for themselves (scale_pitch), and drift out of step
+nest_step  = 0.77;  // nested row spacing, as a fraction of the scale pitch
+nest_end   = 10;    // nested rows on the top stop at this radius
+row0_tilt  = 0;     // nested: the top's first row leans out by this from a
+row0_sink  = 0;     // root sunk this deep, so its face clears the petals' limit
+                    // by its own shape instead of being trimmed to it
+cone_step  = 7;     // row spacing on the top's 45 deg cone
+flare_out  = 10;    // band_cut's slope above the petal tips: out this far in
+                    // 12 mm of height (deep scales want it gentle: at 10 they
+                    // end in a ledge that reads as a ring round the egg)
+cone_margin = 6;    // cone rows stop this far below the apex
 
 function r_at(z, a, b) = b * sqrt(max(0, 1 - pow(z / a, 2)));
 
@@ -219,7 +236,7 @@ module band_cut() {
     rl = band_lim(band_top);
     rotate_extrude() polygon([
         [band_r, -0.01], [rl, band_top],
-        [rl + 10, band_top + 12], [b_out + 30, band_top + 12],
+        [rl + flare_out, band_top + 12], [b_out + 30, band_top + 12],
         [b_out + 30, -0.01]]);
 }
 
@@ -306,11 +323,12 @@ module top_ticks() {
 // outside through the petals and scales was tried first and looked like
 // damage (user, 2026-12-16).
 dot_r = 1.4;
+dot_out = 1.3;      // dot centre outside the shell: more for deeper scales
 dot_z = 3;          // above the split, on the petals' fullest part
 module bottom_dots() {
     for (k = [0:lug_n - 1]) rotate([0, 0, k * 360 / lug_n + tick_ang])
         // on the petal's face, which the splay has moved out
-        translate([b_out + 1.3 + (dot_z - a_lo_o * sin(petal_th)) * tan(splay_deg),
+        translate([b_out + dot_out + (dot_z - a_lo_o * sin(petal_th)) * tan(splay_deg),
                    0, dot_z])
             sphere(r = dot_r, $fn = 24);
 }
@@ -341,7 +359,7 @@ module band_keepout() {
 // is about as thick as a scale's relief, not a solid wedge.
 crown_skin = 0.8;
 function crown_skin_r(z) = band_lim(z) + petal_clear + crown_skin;
-crown2_len = 13;    // the default scale length (scale_ring's len_max)
+crown2_len = scale_len;   // the default scale length (scale_ring's len_max)
 crown2_z   = petal_up - crown2_len * cos(splay_deg);   // row 2's centre
 module petals() {
     a = a_lo_o; b = b_out; th = petal_th; s = splay_deg;
@@ -370,7 +388,14 @@ module scale_local(len, wid, f = 1) {
             scale([len * 0.35, wid * 0.42, scale_th * f / 2]) sphere(1, $fn = 14);
         translate([len, 0, scale_lift * f])
             sphere(0.4, $fn = 8);
-        // keel: fills the scale down into the shell, so nothing is left
+        // keel_h: points on the centre line above the plain face; the hull
+        // draws the two sides up to them. A thin rib laid on the face was
+        // tried first and read as a scratch (2026-12-22)
+        if (keel_h > 0) for (q = [[0.15, scale_th * 0.6 + scale_lift * 0.15, 0.7],
+                                  [0.6, scale_th * 0.5 + scale_lift * 0.6, 1],
+                                  [0.97, scale_lift + 0.2, 0.5]])
+            translate([len * q[0], 0, f * (q[1] + keel_h * q[2]) - 0.2]) sphere(0.2, $fn = 8);
+        // root fill: fills the scale down into the shell, so nothing is left
         // under a lifted tip — no trapped voids between overlapping scales,
         // and the tip prints as a wedge rather than an overhang
         translate([len * 0.5, 0, -1.8])
@@ -411,7 +436,7 @@ function base_row_z() = base_style == 0 ? 14 : 2.5;
 // One row of scales round the axis at (r, z), tangent (dr, dz) up the
 // meridian, outward normal (nr, nz); odd rows offset half a pitch.
 // n0 > 0 forces the count; phi0 turns the whole row.
-module scale_ring(r, z, dr, dz, nr, nz, i, len_max = 13, f = 1, n0 = 0, phi0 = 0) {
+module scale_ring(r, z, dr, dz, nr, nz, i, len_max = scale_len, f = 1, n0 = 0, phi0 = 0) {
     n  = n0 > 0 ? n0 : max(5, floor(2 * PI * r / scale_pitch));
     wid = 2 * PI * r / n * 1.2;
     len = min(len_max, 1.6 * wid);
@@ -426,11 +451,36 @@ module scale_ring(r, z, dr, dz, nr, nz, i, len_max = 13, f = 1, n0 = 0, phi0 = 0
     }
 }
 
+// Nested rows (nested = 1). A row's height gives the next one's: nest_step
+// pitches along the meridian, up (dir 1) or down (-1).
+function nest_pitch(r) = 2 * PI * r / crown_n;
+function mer(z, a, b) = z > z_tan(a, b) && z > 0 ? [-sqrt(0.5), sqrt(0.5)]
+    : let(th = asin(max(-1, min(1, z / a))), v = [-b * sin(th), a * cos(th)]) v / norm(v);
+function nest_next(z, a, b, dir) =
+    let(r = z > 0 ? r_pt(z, a, b) : r_at(z, a, b))
+    z + dir * nest_step * nest_pitch(r) * mer(z, a, b)[1];
+function nest_rows(z, a, b, dir, zend) =
+    (dir > 0 ? r_pt(z, a, b) < nest_end : z < zend) ? []
+    : concat([z], nest_rows(nest_next(z, a, b, dir), a, b, dir, zend));
+// `odd` is the first row's half-pitch offset, phi0 turns them all.
+module nested_rows(a, b, zs, odd, phi0 = 0, tilt = 0, sink = 0) {
+    for (i = [0:len(zs) - 1]) {
+        z = zs[i];
+        r = z > 0 ? r_pt(z, a, b) : r_at(z, a, b);
+        t = mer(z, a, b); n = [t[1], -t[0]];
+        d = i == 0 ? tilt : 0; k = i == 0 ? sink : 0;
+        g = nest_pitch(r) / nest_pitch(b);
+        t2 = t * cos(d) + n * sin(d); n2 = n * cos(d) - t * sin(d);
+        scale_ring(r - k * n[0], z - k * n[1], t2[0], t2[1], n2[0], n2[1], i + odd,
+                   len_max = scale_len * g, f = g * relief_at(z), n0 = crown_n, phi0 = phi0);
+    }
+}
+
 // Rows on the top's 45 deg cone, carrying on the ellipse rows' numbering.
 module scales_cone(a, b, i0) {
     zt = z_tan(a, b);
-    step = 7;
-    for (j = [1:floor((apex(a, b) - zt - 6) / step)]) {
+    step = cone_step;
+    for (j = [1:floor((apex(a, b) - zt - cone_margin) / step)]) {
         z = zt + j * step - 3;
         scale_ring(r_pt(z, a, b), z, -sqrt(0.5), sqrt(0.5),
                    sqrt(0.5), sqrt(0.5), i0 + j);
@@ -448,7 +498,10 @@ module bottom() {
                 intersection() {
                     // rows stop ~10 mm up: a plain foot band, where the shell
                     // leans out at ~45 deg and any scale on it overhangs
-                    scales(a_lo_o, b_out, petal_th - row_deg,
+                    if (nested) nested_rows(a_lo_o, b_out,
+                        nest_rows(nest_next(a_lo_o * sin(petal_th), a_lo_o, b_out, -1),
+                                  a_lo_o, b_out, -1, z_base + base_row_z()), 0);
+                    else scales(a_lo_o, b_out, petal_th - row_deg,
                            asin((z_base + base_row_z()) / a_lo_o));
                     // scales reaching the bed stand on it, flush: cut at
                     // z_base + 0.6 they would leave a ledge over air
@@ -480,20 +533,31 @@ top_th1 = asin(t_tan(a_hi_o, b_out)) - 2;
 module top() {
     difference() {
         union() {
-            difference() { shell_top(); band_recess(); }
+            difference() { shell_top(); if (recess_d > 0) band_recess(); }
             intersection() {
                 union() {   // intersection() takes every child: rows grouped first
                     // in the notches of the crown's row 2 once locked; row 2
                     // has no half-pitch offset, so this row takes one
+                    if (nested) nested_rows(a_hi_o, b_out,
+                        nest_rows(top_row0_z, a_hi_o, b_out, 1, 0), 1,
+                        phi0 = twist_deg, tilt = row0_tilt, sink = row0_sink);
+                    else {
                     scales(a_hi_o, b_out, top_th0, top_th1,
                            n0 = crown_n, phi0 = twist_deg + 180 / crown_n);
                     scales_cone(a_hi_o, b_out,
                                 floor((top_th1 - top_th0) / row_deg));
+                    }
                 }
                 translate([-200, -200, 0]) cube([400, 400, 200]);   // the lowest scales stand on the bed
             }
         }
         band_cut();   // the petals slide past the band: nothing may stand on it
+        // a sunk first row's roots reach through the wall behind the lock:
+        // clear the socket and slots again
+        if (nested) {
+            lock_slots();
+            translate([0, 0, -0.01]) cylinder(r = r_socket, h = socket_h);
+        }
     }
 }
 

@@ -60,151 +60,118 @@ there), then here as:
 
 ## A design conversation: the dragon egg
 
-Sometimes nothing downloadable fits. This egg, to hold a print-in-place
-folding-wing dragon, was designed from scratch in one conversation. Prompts
-are quoted as typed.
+Sometimes nothing downloadable fits. This egg was designed from scratch in
+conversation, printed, and changed twice from photos of the prints. Prompts are
+quoted as typed.
+
+<p align="center">
+  <img src="docs/images/dragon-egg/third-print-photos.jpg" alt="Four photos of the third egg in silk tri-colour filament. First: the closed egg in a hand, blue-green to gold, with no visible join. Second and third: a lilac crystal dragon coiled in the open bottom half, its head over the rim. Fourth: the two halves on the printer's plate" width="100%">
+</p>
+
+### Before the first print
 
 > I need to find a dragon egg model that will fit our new folding wing
 > dragon [...] something with an internal space like 115x90 mm
 
-**Measure the candidates first.** Two downloaded eggs, sectioned every few mm:
-a 91–95 mm cavity behind an 85 mm opening. A 90 mm dragon can't get in, so
-Claude designed one in their style instead: a 102 mm cavity, 156 mm long, rows
-of teardrop scales, split at the equator.
-
-**On the way, the checks caught three things:** 112
-disconnected bodies (voids trapped under lifted scale tips, fixed with a keel
-under each scale), ~2400 mm² of steep overhang under the domed top (now a 45°
-point that prints unsupported), and a top half with no scales at all (an
-`intersection()` where a union was meant).
-
-> how does your collar fit compared to the ones I downloaded [...]?
-
-**Copy what works, then prove it.** Both downloads' collars were measured, and
-the egg got a three-lug twist lock. A collision test swept one half's mesh
-through the other: the petal tips caught the top's rim on the way down (5 mm³
-of overlap), so their inner face became a straight cylinder.
-
-> could we have the dots in the center line of the petals [...] people
-> naturally will use the peak of the petal to line it up
-
-**A request becomes arithmetic.** 34 petals can't share three gates 120° apart,
-so the scale pitch went from 10 to 10.4 mm: 33 = 3 × 11. Lugs, gates and
-alignment dots now sit on a petal's centre line, checked on the mesh.
-
-<p align="center">
-  <img src="docs/images/dragon-egg/marks.png" alt="The two egg halves, with the alignment marks on the centre lines of the crown's petals" width="60%">
-</p>
+**Measure the candidates first.** Two downloaded eggs, sectioned every few mm,
+had an 85 mm opening. A 90 mm dragon can't get in, so Claude designed one in
+their style, with a 102 mm cavity and a twist lock. A collision test sweeps one
+half's mesh through the other, and has been rerun after every change since.
 
 > do the other eggs have scales down to the base, I notice ours do not.
 
-**Two options, built and measured.** Rendered side by side, they looked the
-same.
-
-> Couldn't actually see a difference between the full scales or shallow scales.
-
-The difference is under the egg, where the slicer sees it. Here is the foot
-from below, with every face steeper than 45° in red:
+**Two options, built and measured.** They looked the same rendered side by
+side. The difference is under the egg, where every face steeper than 45° is
+red. A it was: the same look, with less than half the overhang.
 
 <p align="center">
   <img src="docs/images/dragon-egg/options-a-b.png" alt="The foot of the egg from below, two versions side by side. A, shallow scales: a thin red line of steep overhang along the scale roots, 155 square mm. B, full scales: thick red blocks under every root, 365 square mm" width="100%">
 </p>
 
-So A: the same look, with less than half the overhang.
-
-> just above that collar, it looks like there is a blank space [...] it
-> might need another like half row of scales generating on the top half of
-> the egg.
-
-**Caught in the slicer, before the first print.** Rendered assembled and
-locked, the egg had a plain belt above the petals. The top's first row of
-scales started 8 mm above the band, and the petals only reach 12 mm past the
-seam. That row now sits on the band's edge, with 33 scales, the same as the
-crown. It is turned so that, once the top is twisted to lock, each scale sits
-in the notch between two petal tips. Its roots are trimmed at 50° where they
-meet the band, because a flat trim left 64 mm² of ledge over air. The
-collision test was run again: still no contact going on or twisting to lock.
-
-<p align="center">
-  <img src="docs/images/dragon-egg/seam-before-after.png" alt="The assembled egg around the seam, before and after: on the left a plain band shows between the petal tips and the top's first scales; on the right the top's first row comes down into the notches between the petals" width="100%">
-</p>
-
-### After the first print
+### First print: the join shows
 
 > It's finally printed, it looks good, but [...] it's not really hiding the
 > join.
 
-**The print shows what the slicer didn't.** From photos of the printed
-egg, the petal tips stopped 2–3 mm short of the top's scales. A strip of the
-plain band showed above them, and its 45° return read as a ring round the
-egg. The dragon went in with room to spare: standing up, ~141 mm tall, within
-1.5–2 mm of the collar.
+**The print shows what the slicer didn't.** The petal tips stopped 2–3 mm short
+of the top's scales, and the plain band between them read as a ring round the
+egg.
 
 <p align="center">
   <img src="docs/images/dragon-egg/first-print-photos.jpg" alt="Three photos of the first print in silk tri-colour filament. Left: the closed egg in a hand, a plain band visible above the bottom half's petals. Middle: the folding-wing dragon perched on the rim of the open bottom half. Right: the dragon standing upright in the bottom half, rising well above the rim" width="100%">
 </p>
 
-> I want to make the changes by bringing the radius in by 1.5 mm
-
-> if we shrink the radius to make it a tighter fit shouldn't the height
-> scale down too
-
-**One number, applied everywhere.** The whole egg scaled by 49.5/51: a 96 mm
-opening and a 152 mm cavity. The shell went from 4.4 to 3.2 mm, except a
-ring round the join, so the collar and lock are unchanged. Sliced, that's
-142 g and 8 h 34 m, down from 154 g and 9 h 12 m.
+> there should be the shape of the next row of scales, even if you don't
+> see it
 
 **The seam took four tries, each judged on a render of the closed egg,** with
-the halves in two colours so the join is easy to see:
+the halves in two colours so the join is easy to see. The top's first row moved
+down between the petal tips, the petals leaned out 6° to make room for it, and
+one stretched row of petals became two ordinary ones:
 
 <p align="center">
   <img src="docs/images/dragon-egg/seam-stages.png" alt="Four close-ups of the closed egg at the seam, bottom half green and top gold. 1, as printed: a plain gold band with a ring line shows above the green petal tips. 2, taller petals: the band is gone but the gold scales are cut off in a line above the tips. 3, nested and splayed: the gold scales come down between the green tips, but the green petals are long. 4, two rows: two rows of normal green scales, with the gold row nesting between their tips" width="100%">
 </p>
 
-> there should be the shape of the next row of scales, even if you don't
-> see it
-
-From 2 to 3, the top's first row moved down between the petal tips. The band
-under it is recessed, so its scales still show their outline while staying
-clear of the petals as the top goes on.
-
-> If needs be, you can splay the green row out a little bit
-
-The petals lean out 6°. The top goes on straight down, so the clear zone it
-needs widens with height, and the scales between the tips get real relief.
-
-> It might make sense to put on another faux row of scales halfway up
-
-From 3 to 4, one stretched row of petals became two ordinary rows, so the
-spacing is even from base to point. The collision test was run after every
-step: the top still goes on, twists to lock, and holds.
-
-<p align="center">
-  <img src="docs/images/dragon-egg/first-print-vs-now.png" alt="The closed egg as first printed, with a plain band and a ring line at the seam, beside the egg after the first print, slightly smaller, with splayed green scales nesting into the gold top's first row" width="80%">
-</p>
-
-### The second print
+### Second print: the join is hidden
 
 > New egg finished and looking great, still looks like we have quite a bit
-> of space, we can probably shrink it a bit more
+> of space [...]
 
-**The join is hidden.** Printed in the same silk tri-colour, the two splayed
-crown rows look like more scales, and the top's first row sits between their
-tips. There's no plain band and no ring. The dragon still has room: folded,
-it now fits in the bottom half alone, and the top goes on empty. So the next
-step is to make it smaller again.
+The band and the ring are gone. The egg is also smaller, with a thinner shell:
+142 g, down from 154 g.
 
 <p align="center">
   <img src="docs/images/dragon-egg/second-print-photos.jpg" alt="Three photos of the second print in silk tri-colour filament. Left: the closed egg in a hand, the bottom half's two crown rows running straight into the top's scales with no band between them. Middle: the folding-wing dragon perched on the rim of the open bottom half, wings spread. Right: from above, the dragon folded up inside the bottom half, with the empty top half beside it" width="100%">
 </p>
 
-The egg is one of the example parts (`./cad all dragon_egg`), and every prompt,
-measurement and render along the way is in its
-[design record](parts/dragon_egg/process/PROCESS.md).
+### Third print: a bigger dragon, deeper scales
 
-<p align="center">
-  <img src="docs/images/dragon-egg/final.png" alt="The finished dragon egg, closed, bottom half green and top gold, beside a close-up of the seam where the two green crown rows nest into the gold top's scales" width="90%">
-</p>
+> It almost fits in the very first egg that we made before we shrunk it, the
+> tail curve up very well but the front leg and head do need a larger egg.
+
+**Bigger, without scaling the lock.** This one is for a crystal dragon. The egg
+is built 15% larger than the first print, with a 114 mm opening, rather than
+stretched in the slicer.
+
+> I did like the deeper scales and how they have less scales on the bottom lip
+> but have it line up perfectly with the scales on the top half [...]
+
+**One count all the way up.** The rows used to count their own scales (21, 20,
+19 ...) and drift out of step. Now every row has 21, each sitting between two
+of the row below, and they shrink as the egg narrows. The join is spaced like
+any other row.
+
+> [...] I think the strong crease is making the scales look really thick
+
+**Thinner edges, not a taller ridge.** A rib laid along the scale read as a
+scratch, and a crease added on top looked chunky. So the edges were thinned
+instead, and each scale rises from them to a crease up the middle. Claude
+rendered three versions, and the pick was the one that would "look purposeful
+not just a printing artifact".
+
+> Anything we can do to speed up the egg [...]
+
+**Slice it before choosing.** On an early version, the second egg's silk
+settings took 11 h 59 m. Thicker layers (0.24 mm), a faster outer wall
+(60 mm/s) and a higher flow cap (12 mm³/s) brought that to 8 h 50 m. At the
+final size, the infill was the next big saving:
+
+| infill | time | filament |
+|---|---|---|
+| 15% gyroid | 9 h 24 m | 220 g |
+| 5% grid | 7 h 35 m | 187 g |
+| 15% lightning | 6 h 43 m | 161 g |
+
+With the final scales and the flow cap at 16 mm³/s, the egg sliced at
+6 h 23 m and 158 g. The gloss didn't suffer:
+
+> The print came out fantastically, I think this is the best shine we have had
+> so far and the dragon fits in the egg too!
+
+The second egg is one of the example parts (`./cad all dragon_egg`). Every step
+on the way, and the parameters for the third, are in the
+[design record](parts/dragon_egg/process/PROCESS.md).
 
 ## How it works
 

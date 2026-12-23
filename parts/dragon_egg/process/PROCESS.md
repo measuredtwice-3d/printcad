@@ -238,3 +238,42 @@ From the user's photos:
 - **Next.** Shrink again. Nothing has changed yet. The lock, socket and
   1.8 mm behind the slots scale with `egg_k`, so the collision test has to
   be rerun after any change.
+
+## 12. The third print: a bigger egg, deeper scales
+
+Printed 2026-12-23 in SUNLU silk tri-colour, for a different dragon: a crystal
+dragon printed at 110%. The part below isn't in this repo as an example, but it
+is `egg.scad` with parameters only.
+
+> It almost fits in the very first egg that we made before we shrunk it, the
+> tail curve up very well but the front leg and head do need a larger egg.
+
+- **Size.** `egg_k` 1.15: the first print + 15%. Opening ~114 mm, 187 mm tall
+  closed. The lock and collar keep their own dimensions.
+- **Rows.** `nested`: every row has the crown's 21 scales, each between two of
+  the row below. Before, rows counted for themselves and drifted out of step,
+  and the gap at the join was 19 mm against 11-17 elsewhere.
+- **Scales.** Deeper and fewer (`scale_pitch` 18.3), with thin edges rising to a
+  crease (`keel_h`). A thin rib read as a scratch; height added on top looked
+  chunky.
+- **Checks.** No overlap going on or turning to lock, and it holds when pulled.
+  Sinking the top's first row had put scale roots in the lock slots (19 mm³);
+  `egg.scad` now clears the slots again.
+- **Print.** 0.24 mm layers, outer wall 60 mm/s, flow cap 16 mm³/s, 15%
+  lightning infill, 230 °C: 6 h 23 m and 158 g as sliced.
+
+> The print came out fantastically, I think this is the best shine we have had
+> so far and the dragon fits in the egg too!
+
+![third print](../../../docs/images/dragon-egg/third-print-photos.jpg)
+
+Parameters for both halves (`half` 0 is the bottom, 1 the top; the bottom also
+takes `base_style` 1):
+
+```json
+{"egg_k": 1.15, "base_r": 39.5, "scale_pitch": 18.3, "scale_len": 23,
+ "row_deg": 10, "scale_lift": 2.4, "scale_th": 1.2, "keel_h": 1.0,
+ "nested": 1, "row0_tilt": 4, "row0_sink": 1.2, "petal_up": 23,
+ "petal_th": -9.2, "top_row0_z": 14.4, "splay_deg": 3, "flare_out": 2,
+ "recess_d": 0, "cone_step": 12, "cone_margin": 16, "dot_out": 4.1}
+```

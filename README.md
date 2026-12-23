@@ -169,6 +169,8 @@ With the final scales and the flow cap at 16 mm³/s, the egg sliced at
 > The print came out fantastically, I think this is the best shine we have had
 > so far and the dragon fits in the egg too!
 
+The third egg is on MakerWorld, with its print profile:
+[Dragon Egg, creased scales, hidden seam](https://makerworld.com/en/models/3893738-dragon-egg-creased-scales-hidden-seam).
 The second egg is one of the example parts (`./cad all dragon_egg`). Every step
 on the way, and the parameters for the third, are in the
 [design record](parts/dragon_egg/process/PROCESS.md).
@@ -305,6 +307,7 @@ geometry only and colour parts WARN unverified. macOS isn't supported by
 ./cad new shelf_clip    # scaffold a part; --remix <mesh> to start from a download
 ./cad probe dragon_egg  # measure a built part without rendering it
 ./cad web dragon_egg    # browser viewer: filament colours, plates, sections
+./cad flush dragon.3mf --with fidget.3mf   # print something useful with the purge
 ./cad sweep             # check every part, diff against the committed baseline
 ./cad test              # the checker's own regression tests
 ./cad doctor            # every dependency, and the fix for anything missing
@@ -383,6 +386,76 @@ schema is in the print-settings skill's
 [`colours.md`](.claude/skills/print-settings/colours.md), and [`parts/colour_knobs`](parts/colour_knobs) is a worked example:
 four knobs, each a charcoal body with a coloured cap and a white pointer inlaid,
 split over two plates so neither needs more than one AMS.
+
+### Flush objects: print something useful with the purge
+
+Every colour change purges filament, and by default the purge is thrown away. A
+flush object is a second model on the plate that is printed with it instead.
+By hand that means finding room for it, matching its height, setting its flush
+options and slicing again to see whether it helped.
+
+Instead, download a model you would like to have and point printcad at the file:
+
+```bash
+./cad flush dragon.3mf --stretch honeycomb_fidget.3mf --with gf_bin_1x1x7:4 --move --each
+```
+
+(`gf_bin_1x1x7` is a [gridfinity](#gridfinity) bin made for this plate; a file or
+the name of any part will do.)
+
+It started with a two-colour articulated dragon that changes colour 318 times:
+
+> with that purge being so high we should have another print to purge into so
+> its not wasted?
+
+> I downloaded two fidget toys [...] can you see if you can make any of them fit
+> and only if there is space try a tall bin.
+
+The plate can be a part made here, or any Bambu Studio project with its colours
+set, like the dragon. printcad:
+
+- **slices the plate as it is**, to find what it wastes, the height of its last
+  colour change and the real size of its prime tower
+- **finds room** around what is on the plate, hollows included. `--move` lets it
+  slide the plate's own objects aside; without it, your layout stays as you
+  saved it
+- **stretches** an object to the last colour change if you ask (`--stretch`), so
+  it can take purge all the way up
+- **sets Studio's flush options** on the new objects only, and keeps the walls
+  and infill their designers chose
+- **slices again** and shows what was saved beside what it cost. `--each` adds
+  one object at a time
+
+> tell me which number of bins is best?
+
+| the dragon | wasted | all filament | time |
+|---|---|---|---|
+| as it was | 155 g | 328 g | 24 h 06 m |
+| + honeycomb fidget | 54 g | 348 g | 30 h 44 m |
+| + 1 bin | 42 g | 356 g | 31 h 16 m |
+| + 2 bins | 38 g | 371 g | 31 h 58 m |
+| + 3 bins | 30 g | 384 g | 32 h 30 m |
+| + 4 bins | 25 g | 398 g | 33 h 08 m |
+
+"Wasted" is the purge plus the prime tower. These are Studio's own figures from
+slicing, not weighed.
+
+**Flush objects are not free.** They need more filament than they save, and more
+time: here, 70 g and 9 hours more for a fidget and four bins. They are worth it
+when you want the extra objects. Two things help to choose them:
+
+- **Solid beats hollow.** The fidget took most of the purge. A thin-walled bin
+  takes little on each layer.
+- **Pick something that can be any colour.** It comes out in a mix of the
+  colours on the plate.
+
+The input file is never changed: the result is a new project in `out/`. Check the
+layout in Studio before you print. A plate this detailed takes about 3½ minutes
+a slice; a simple one, seconds. A part can also list its flush objects in
+`print.json` ([`colours.md`](.claude/skills/print-settings/colours.md)).
+
+The fidget is Ninjake 3Designs' Honeycomb Fidget, from MakerWorld. The dragon is
+RAS x1's [Articulated Crystal Dragon](https://makerworld.com/en/models/3328998).
 
 ## Gridfinity
 

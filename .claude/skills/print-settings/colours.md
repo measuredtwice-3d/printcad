@@ -73,6 +73,42 @@ loaded, which add almost no switches. Flushing into infill and thicker layers
 helped little. The check reports Studio's own filament total from the G-code
 ("N g of filament in all"): purge plus tower is about 0.43 g a switch.
 
+**Flush objects: `./cad flush`.** When a plate still wastes a lot, add an
+object the user would like to have and let it take the purge:
+
+```bash
+./cad flush dragon.3mf --stretch ~/Downloads/fidget.3mf --with gf_bin_2x1x3:4 --each
+```
+
+- **Target:** a built part, or any Bambu Studio project with its colours set. A
+  downloaded multi-colour model goes in as its designer coloured it, after the
+  user has picked filaments and saved it in Studio. The input is not changed;
+  the result is `out/<name>/<name>_flush.3mf`.
+- **Objects:** `--with FILE[:N]`, or `--stretch FILE[:N]` to scale its height
+  to the last filament change, where the purge stops. A file is a 3MF holding
+  one object, or an STL; a part's name works too. Don't stretch anything that
+  has to fit something else.
+- **`--each`** slices one more object at a time, so the user can choose how
+  many. **`--move`** lets the plate's own objects and tower move if nothing
+  fits. When the user has their own layout, have them save it in Studio and run
+  this on that file, without `--move`: nothing already on the plate moves.
+- A part can name its own in `print.json`; `filament` (a name or slot) must be
+  one the plate already prints, and defaults to the one it uses most of:
+
+  ```json
+  "flush_objects": [
+    {"source": "fidget.3mf", "match_height": true},
+    {"source": "gf_bin_2x1x3", "count": 4, "settings": {"wall_loops": "2"}}]
+  ```
+
+- **Tell the user what it costs.** Flush objects use more filament than they
+  save and add hours. Read out the table, and offer them for what they are.
+  A solid object takes far more purge than a thin-walled one. It comes out in a
+  mix of the plate's colours, on top of the plate's layer height.
+- "Wasted" is Studio's total less its "main" filament: purge plus prime tower.
+  Don't sum `M620.10 L` from the G-code for it. L is mm of filament, written
+  twice per change; read as mm3 it came out about 18% low.
+
 **Flush volumes are flat, and Studio's are not (open, 2026-12-12).**
 `colours.widen` writes 280 mm3 for every pair. Studio's auto-calc
 (`src/libslic3r/FlushVolCalc.cpp`) is colour-aware: red to white is about 505

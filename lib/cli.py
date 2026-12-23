@@ -17,7 +17,7 @@ import build as build_mod  # noqa: E402  (after the sys.path insert above)
 #   add_parser(sub) -> str   (registers its argparse subparser, returns the command name)
 #   run(args) -> int
 # so a new tool is one file, and a missing one is simply absent from --help.
-EXTENSION_MODULES = ("scaffold", "probe", "trace", "fins", "web", "doctor")
+EXTENSION_MODULES = ("scaffold", "probe", "trace", "fins", "web", "doctor", "flush")
 
 
 def _spec(name: str) -> dict | None:

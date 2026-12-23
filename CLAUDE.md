@@ -23,6 +23,7 @@ stands: read a part name as "a part where this went wrong".
 ./cad new <name>          # scaffold parts/<name>/; --remix <mesh> starts from a download
 ./cad probe <part>        # measure a built part: sections, scans, containment maps
 ./cad fins <part>         # breakaway support fins for a tilted part -> fins.stl
+./cad flush <part|x.3mf>  # add flush objects to a multi-colour plate; slice what they save and cost
 ./cad trace <image>       # pencil trace or line art -> an OpenSCAD polygon
 ./cad sweep               # check every part, diff against tests/baseline.json
 ./cad list                # what parts exist

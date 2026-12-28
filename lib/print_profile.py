@@ -6,8 +6,8 @@ or list-of-strings. Writing that ourselves means a part arrives in Bambu Studio
 with layer height, walls, infill and supports already set, instead of relying on
 whoever slices it to remember what the part needed.
 
-Three things about this were established by experiment rather than assumption,
-and all three are easy to get wrong:
+Four things about this were established by experiment rather than assumption,
+and all four are easy to get wrong:
 
 1. **The settings only load if the model file says it is a Bambu project.**
    Dropping ``project_settings.config`` into a 3MF written by trimesh does
@@ -24,8 +24,14 @@ and all three are easy to get wrong:
    plausible-looking file that is missing them (and carries 176 keys Studio never
    writes). ``bambu-studio.exe --export-settings`` resolves the real thing.
 
-3. **Two values in that export are wrong for the P2S** and are patched in
-   ``_corrections`` — see there.
+3. **That export reads only the preset file it is handed, not what the file
+   ``inherits``.** Everything Bambu sets lower down comes back as a compiled-in
+   default, and looks plausible. It was patched a value at a time (elephant
+   foot, the bed, filament values, the 0.2 nozzle) until 2026-12-28, when
+   about 40 process keys turned out to be wrong in every 0.4 part: 0.4 mm lines for Bambu's 0.42 and 0.45, a 0.6 mm
+   top for 1.0. ``_apply_bases`` and ``_apply_presets`` now lay the whole of
+   each chain over the export. tests/test_bambu_presets.py holds the result to
+   a project saved by Studio itself.
 
 4. **The process must NOT be named after a stock preset.** Studio resolves
    ``print_settings_id`` against its installed presets, and on a match it loads
@@ -42,9 +48,10 @@ once per printer/process/filament combination rather than once per build.
 from __future__ import annotations
 
 import hashlib
+import glob
 import json
 import os
-import shutil
+import re
 import subprocess
 import tempfile
 import zipfile
@@ -59,13 +66,16 @@ CACHE = PROJ / "out" / ".profiles"
 # matched character-for-character by Studio; a near-miss silently falls back to
 # a default profile rather than reporting a problem, so they are not guesses --
 # they come from resources/profiles/BBL/machine/Bambu Lab P2S*.json.
-PRINTER_MODEL = "Bambu Lab P2S"
 PRINTER_SETTINGS_ID = "Bambu Lab P2S 0.4 nozzle"
 DEFAULT_PROCESS = "0.20mm Standard @BBL P2S"
 DEFAULT_FILAMENT = "Bambu PLA Basic @BBL P2S"
 
 # One machine preset per nozzle; print.json's "nozzle" picks it (print_intent).
 PRINTERS = {0.4: PRINTER_SETTINGS_ID, 0.2: "Bambu Lab P2S 0.2 nozzle"}
+
+# Printers a file can be written for. Parts are designed and checked for the
+# P2S; the P1S is for sharing (./cad makerworld).
+MODELS = ("P2S", "P1S")
 
 # Appended to the process name so Studio cannot match it to an installed stock
 # preset. See where it is used for why that matters.
@@ -234,8 +244,6 @@ def studio_fingerprint() -> str:
     both. The profile bundle's declared version is read directly since it is
     small and is the more meaningful of the two.
     """
-    import hashlib
-
     found = find_studio()
     if found is None:
         studio = "no-studio"
@@ -273,8 +281,6 @@ def studio_fingerprint() -> str:
 
 def _code_hash() -> str:
     """Short hash of the printcad source that shapes a profile."""
-    import hashlib
-
     h = hashlib.sha256()
     here = Path(__file__).resolve().parent
     for f in ("print_profile.py", "print_intent.py"):
@@ -392,20 +398,34 @@ def per_slot_values(cfg: dict, count: int) -> dict:
     return out
 
 
-def preset_chain(kind: str, name: str) -> list[dict]:
+def preset_file(kind: str, name: str, prof: Path | None = None) -> Path | None:
+    """A Bambu preset's file, or None. Third-party filaments (SUNLU, Polymaker,
+    eSUN ...) sit in folders of their own below filament/.
+
+    Pass ``prof`` when looking up many: finding it reads Studio's conf over
+    /mnt/c, 9 ms a time, and a search through every process took 10 seconds.
+    """
+    prof = prof or profiles_dir()
+    if prof is None:
+        raise ProfileUnavailable("Bambu Studio profile directory not found")
+    f = prof / kind / f"{name}.json"
+    if f.exists():
+        return f
+    return next((prof / kind).rglob(f"{glob.escape(name)}.json"), None)
+
+
+def preset_chain(kind: str, name: str, prof: Path | None = None) -> list[dict]:
     """A Bambu preset and everything it ``inherits``, the named one first.
 
     ``kind`` is the profile directory: "machine", "process" or "filament".
     """
-    prof = profiles_dir()
-    if prof is None:
-        raise ProfileUnavailable("Bambu Studio profile directory not found")
+    prof = prof or profiles_dir()
     chain, seen = [], set()
     cur = name
     while cur and cur not in seen:
         seen.add(cur)
-        f = prof / kind / f"{cur}.json"
-        if not f.exists():
+        f = preset_file(kind, cur, prof)
+        if f is None:
             if cur == name:
                 raise ProfileUnavailable(f"no such Bambu {kind} profile: {name}")
             break
@@ -415,7 +435,7 @@ def preset_chain(kind: str, name: str) -> list[dict]:
     return chain
 
 
-def filament_preset(name: str) -> dict:
+def filament_preset(name: str, prof: Path | None = None) -> dict:
     """A Bambu filament preset with its ``inherits`` chain resolved, child over parent.
 
     Studio's ``--export-settings`` resolves only a handful of keys per loaded
@@ -426,22 +446,78 @@ def filament_preset(name: str) -> dict:
     inherits, down to ``fdm_filament_common``.
     """
     out: dict = {}
-    for d in reversed(preset_chain("filament", name)):
+    for d in reversed(preset_chain("filament", name, prof)):
         out.update(d)
     return out
 
 
-def process_preset(name: str) -> dict:
-    """A Bambu process preset with its ``inherits`` chain resolved, child over parent.
-
-    The export resolves only the leaf file, so where Bambu's own number is the
-    one wanted, read it here: every P2S 0.4 process inherits a 0.5 mm first-layer
-    line and a 0.1 mm brim gap that the export carries as 0.4 and 0.
-    """
+def process_preset(name: str, prof: Path | None = None) -> dict:
+    """A Bambu process preset with its ``inherits`` chain resolved, child over parent."""
     out: dict = {}
-    for d in reversed(preset_chain("process", name)):
+    for d in reversed(preset_chain("process", name, prof)):
         out.update(d)
     return out
+
+
+def machine_preset(name: str) -> dict:
+    """A Bambu printer preset with its ``inherits`` chain resolved, child over parent."""
+    out: dict = {}
+    for d in reversed(preset_chain("machine", name)):
+        out.update(d)
+    return out
+
+
+def printer_preset(model: str, nozzle: float) -> str:
+    """The machine preset for a printer and nozzle: "Bambu Lab P1S 0.4 nozzle"."""
+    name = PRINTERS.get(nozzle) if model == "P2S" else f"Bambu Lab {model} {nozzle:g} nozzle"
+    if model not in MODELS or name is None:
+        raise ProfileUnavailable(f"no {model} machine preset for a {nozzle} mm nozzle")
+    return name
+
+
+def _made_for(preset: dict, printer: str) -> bool:
+    return printer in (preset.get("compatible_printers") or [])
+
+
+def process_on(name: str, printer: str) -> str:
+    """The process `name` names, as Bambu ships it for `printer`.
+
+    The P1S prints on the X1C's processes, and the two families differ in
+    more than the suffix: the P2S's "0.24mm Standard" is "0.24mm Draft" there.
+    So: the same label if there is one, else Bambu's plainest process of the
+    same layer height.
+    """
+    want = process_preset(name)
+    if _made_for(want, printer):
+        return name
+    label = name.split(" @")[0]
+    found, prof = [], profiles_dir()
+    for f in (prof / "process").glob("*mm *.json"):
+        p = process_preset(f.stem, prof)
+        if _made_for(p, printer) and float(p["layer_height"]) == float(want["layer_height"]):
+            found.append(f.stem)
+    if not found:
+        raise ProfileUnavailable(f"Bambu ships no {want['layer_height']} mm process for {printer}")
+    return min(found, key=lambda n: (n.split(" @")[0] != label, "Strength" in n,
+                                     "High Quality" in n, n))
+
+
+def filament_on(name: str, printer: str) -> str:
+    """The filament `name` names, in the preset Bambu ships for `printer`.
+
+    Bambu names a P1S filament "... @BBL P1S 0.4 nozzle", "... @BBL X1C" or
+    with no printer at all, so the preset's own ``compatible_printers``
+    decides, not its name.
+    """
+    if preset_file("filament", name) and _made_for(filament_preset(name), printer):
+        return name
+    label, prof = name.split(" @")[0], profiles_dir()
+    found = sorted(
+        f.stem for f in (prof / "filament").rglob(f"{glob.escape(label)}*.json")
+        if f.stem.split(" @")[0] == label and _made_for(filament_preset(f.stem, prof), printer))
+    if not found:
+        raise ProfileUnavailable(f"Bambu ships no {label!r} preset for {printer}")
+    return found[0]
 
 
 def _nozzle_suffix(name: str) -> str:
@@ -471,69 +547,21 @@ def filament_for(name: str, nozzle: float) -> str:
     want = f" {nozzle:g} nozzle"
     base = name[: len(name) - len(_nozzle_suffix(name))]
     variant = base + want
-    prof = profiles_dir()
-    if prof is not None and not (prof / "filament" / f"{variant}.json").exists():
+    if profiles_dir() is not None and preset_file("filament", variant) is None:
         raise ProfileUnavailable(
             f"no {nozzle:g} mm nozzle variant of filament {name!r} "
             f"(looked for {variant!r})")
     return variant
 
 
-def _flatten_nozzle_chain(kind: str, name: str, work: Path) -> Path:
-    """The preset file to hand Studio for `name`, nozzle variants merged in.
-
-    ``--export-settings`` resolves only the file it is given, not what that
-    file ``inherits``. For a 0.4 part that is harmless by accident: the
-    printer's own file is the leaf, and the compiled-in defaults that stand
-    in for everything below it are 0.4 values. A 0.2 preset inherits from
-    the 0.4 one, and puts the line widths, layer heights, shells and walls in
-    a base of its own (fdm_process_single_0.08_nozzle_0.2), so exported as
-    given it came back with 0.4 mm lines, a 0.2 mm first layer over a
-    0.14 mm maximum, and the 0.4 printer's speeds and accelerations dropped
-    to 500 and 1000 (measured 2026-11-02).
-
-    So the leaf is merged with every file below it whose name names a
-    nozzle -- the files that make it a nozzle variant -- and Studio resolves
-    the merged file as the leaf. The shared bases (fdm_*_common, the P2S's
-    fdm_bbl_3dp_001_common) are left exactly as a 0.4 part gets them. On a
-    0.4 preset nothing below the leaf names a nozzle and the original path
-    comes back untouched. ``include`` (the P2S's G-code templates) is
-    dropped, which is also what happens to it at 0.4; see
-    colours.with_machine_gcode.
-    """
-    prof = profiles_dir()
-    if prof is None:
-        raise ProfileUnavailable("Bambu Studio profile directory not found")
-    chain = preset_chain(kind, name)
-    variant = [chain[0]]
-    for d in chain[1:]:
-        if "nozzle" not in d.get("name", ""):
-            break
-        variant.append(d)
-    if len(variant) == 1:
-        return prof / kind / f"{name}.json"
-    merged: dict = {}
-    for d in reversed(variant):
-        merged.update(d)
-    merged.pop("include", None)
-    merged["name"] = name
-    rest = chain[len(variant)] if len(chain) > len(variant) else None
-    if rest is not None:
-        merged["inherits"] = rest["name"]
-    else:
-        merged.pop("inherits", None)
-    out = work / f"{kind}_{name}.json".replace(" ", "_")
-    out.write_text(json.dumps(merged, indent=4))
-    return out
-
-
-# A filament preset's own bookkeeping, not settings. filament_settings_id and
+# A preset's own bookkeeping, not settings. The *_settings_id names and
 # filament_type are written by _finalise from the preset names.
-_PRESET_META = frozenset({
+PRESET_META = frozenset({
     "name", "inherits", "from", "setting_id", "instantiation", "include", "type",
     "version", "description", "compatible_printers", "compatible_printers_condition",
     "compatible_prints", "compatible_prints_condition", "filament_id",
-    "filament_settings_id", "filament_type",
+    "filament_settings_id", "filament_type", "print_settings_id",
+    "printer_settings_id", "printer_model",
 })
 
 
@@ -643,6 +671,83 @@ def _included_variants(preset: dict) -> list[str]:
     return []
 
 
+def _same(a: str, b: str) -> bool:
+    """Two spellings of one value: "1.0" and "1", "0X0" and "0x0", "45%" and "45.0"."""
+    norm = lambda v: re.sub(r"[xX]", ",", str(v)).strip()  # noqa: E731
+    a, b = norm(a), norm(b)
+    if a == b:
+        return True
+    try:
+        return float(a.rstrip("%")) == float(b.rstrip("%"))
+    except ValueError:
+        return False
+
+
+def _apply_bases(cfg: dict, printer: str, process: str) -> dict:
+    """Every printer and process value, from the whole of each preset's chain.
+
+    What the export loses, and what it cost, is in the module docstring.
+    Studio's own export still decides which keys exist (the chains carry a few
+    retired ones Studio no longer writes) and how a value is spelled, so an
+    equal value is left exactly as Studio wrote it.
+    """
+    cfg = dict(cfg)
+    for preset in (machine_preset(printer), process_preset(process)):
+        for k, v in preset.items():
+            if k == "default_nozzle_volume_type":
+                cfg[k] = v      # the one key Studio saves that its export leaves out
+            if k in PRESET_META or k not in cfg:
+                continue
+            cur = cfg[k]
+            if isinstance(cur, list) and not isinstance(v, list):
+                v = [v]
+            elif not isinstance(cur, list) and isinstance(v, list):
+                if len(v) != 1:
+                    continue
+                v = v[0]
+            pairs = list(zip(cur, v)) if isinstance(v, list) and len(cur) == len(v) else [(cur, v)]
+            if all(_same(a, b) for a, b in pairs):
+                # "45" for the chain's "45%" would be a different setting.
+                if not any(str(b).endswith("%") and not str(a).endswith("%") for a, b in pairs):
+                    continue
+            cfg[k] = v
+    return cfg
+
+
+def with_machine_gcode(cfg: dict) -> dict:
+    """The printer's real start/end/change routines put into a settings dict.
+
+    The export carries generic stand-ins ("G28 ; home all axes"), because Bambu
+    keeps the routines in separate "<printer> template <key>.json" files that
+    the export does not merge. The Studio app restores them when it opens a
+    3MF, so parts printed fine, but the CLI and MakerWorld slice what the file
+    says. With no change routine a switch comes out as a bare "M1020 S<n>", not
+    the "M620 S<n>A" the printer runs and colours.gcode_summary reads.
+
+    The templates are the ones the machine preset's chain ``include``s, which
+    for the 0.2 nozzle are the 0.4's: it inherits them, and ships none of
+    its own named after itself.
+    """
+    cfg = dict(cfg)
+    prof = profiles_dir()
+    if prof is None:
+        return cfg
+    try:
+        chain = preset_chain("machine", cfg.get("printer_settings_id") or PRINTER_SETTINGS_ID)
+    except ProfileUnavailable:
+        return cfg
+    # Nearest include wins, as nearest anything does in a preset chain.
+    for d in reversed(chain):
+        for inc in d.get("include") or []:
+            f = prof / "machine" / f"{inc}.json"
+            if not f.exists():
+                continue
+            for k, v in json.loads(f.read_text()).items():
+                if k.endswith("gcode") and isinstance(v, str):
+                    cfg[k] = v
+    return cfg
+
+
 def _apply_presets(cfg: dict, filaments: list[str],
                    variant: str = "Direct Drive Standard") -> dict:
     """Every per-filament value, for every slot, from that slot's own preset.
@@ -680,7 +785,7 @@ def _apply_presets(cfg: dict, filaments: list[str],
         order = _included_variants(preset) or preset.get("filament_extruder_variant") or []
         at = order.index(variant) if variant in order else 0
         for k, v in preset.items():
-            if k in _PRESET_META or k not in cfg:
+            if k in PRESET_META or k not in cfg:
                 continue
             cur = cfg[k]
             if not isinstance(cur, list):
@@ -727,9 +832,14 @@ def filament_type_of(settings_id: str) -> str:
 
 
 def _corrections(cfg: dict) -> dict:
-    """Fix what Bambu Studio's own --export-settings gets wrong for the P2S.
+    """Fix what Bambu Studio's own --export-settings gets wrong on the plate.
 
-    Both of these were caught by reading the exported file back rather than
+    ``_apply_bases`` now brings the bed, its height and the elephant foot in
+    from the presets for any printer; they stay here as the floor for a cfg
+    that never went through it. The plate is set nowhere else: it lives in the
+    printer's model file, and is the textured PEI on the P2S and P1S alike.
+
+    These were caught by reading the exported file back rather than
     trusting it, and both would have shipped a profile that looks right:
 
     * ``printable_area`` comes back as 200x200. The P2S bed is 256x256 --
@@ -766,8 +876,8 @@ def base_profile(process: str = DEFAULT_PROCESS,
                  filament: str = DEFAULT_FILAMENT,
                  filament2: str | None = None,
                  extra: tuple[str, ...] = (),
-                 nozzle: float = 0.4) -> dict:
-    """A complete, P2S-correct settings dict for one process/filament pair.
+                 nozzle: float = 0.4, model: str = "P2S") -> dict:
+    """A complete, correct settings dict for one process/filament pair.
 
     ``filament2`` loads a second filament into slot 2 -- the support-interface
     material. Studio resolves both, so the temperatures and flush temperatures
@@ -782,15 +892,21 @@ def base_profile(process: str = DEFAULT_PROCESS,
     ``nozzle`` picks the machine preset (``PRINTERS``) and each filament's
     variant for it (``filament_for``): names are given nozzle-free.
 
+    ``model`` other than the P2S takes the same names and finds Bambu's
+    presets for that printer (``process_on``, ``filament_on``).
+
     Cached under out/.profiles/ — the Studio round trip takes tens of seconds,
     and the answer only changes when Bambu Studio itself is updated.
     """
-    printer = PRINTERS.get(nozzle)
-    if printer is None:
-        raise ProfileUnavailable(f"no P2S machine preset for a {nozzle} mm nozzle")
-    filament = filament_for(filament, nozzle)
-    filament2 = filament_for(filament2, nozzle) if filament2 else None
-    extra = tuple(filament_for(f, nozzle) for f in extra)
+    printer = printer_preset(model, nozzle)
+    if model == "P2S":
+        pick = lambda f: filament_for(f, nozzle)  # noqa: E731
+    else:
+        pick = lambda f: filament_on(f, printer)  # noqa: E731
+        process = process_on(process, printer)
+    filament = pick(filament)
+    filament2 = pick(filament2) if filament2 else None
+    extra = tuple(pick(f) for f in extra)
     CACHE.mkdir(parents=True, exist_ok=True)
     # The second filament is part of the cache identity: without it a
     # two-material profile and a single-material one collide on the same file
@@ -829,7 +945,7 @@ def base_profile(process: str = DEFAULT_PROCESS,
     cfg = _select_volume_type(
         _export_from_studio(process, filament, filament2, extra, printer),
         filaments, volume)
-    cfg = _finalise(cfg, process, fingerprint, printer)
+    cfg = with_machine_gcode(_finalise(cfg, process, fingerprint, printer))
     cached.write_text(json.dumps(cfg, indent=2))
     return cfg
 
@@ -848,25 +964,28 @@ def _export_from_studio(process: str, filament: str,
     speed) lived downstream of here and none had a test, because the only way
     to reach that code was a real Studio round trip.
     """
-    prof = profiles_dir()
-    if prof is None:
-        raise ProfileUnavailable("Bambu Studio profile directory not found")
-
-    machine_j = prof / "machine" / f"{printer}.json"
-    process_j = prof / "process" / f"{process}.json"
     filaments = [filament] + ([filament2] if filament2 else []) + list(extra)
-    filament_js = [prof / "filament" / f"{f}.json" for f in filaments]
-    for f in [machine_j, process_j, *filament_js]:
-        if not f.exists():
-            raise ProfileUnavailable(f"no such Bambu profile: {f.name}")
+    files = []
+    for kind, name in [("machine", printer), ("process", process),
+                       *(("filament", f) for f in filaments)]:
+        f = preset_file(kind, name)
+        if f is None:
+            raise ProfileUnavailable(f"no such Bambu {kind} profile: {name}")
+        files.append(f)
+    machine_j, process_j, *filament_js = files
+    for f in filaments:
+        # Studio swaps an incompatible preset for one of its own on opening.
+        made_for = filament_preset(f).get("compatible_printers")
+        if made_for and printer not in made_for:
+            raise ProfileUnavailable(
+                f"filament {f!r} is not made for {printer}. Name the nearest preset that is, "
+                "and put this roll's own numbers in filament_overrides")
 
     # Studio needs a model to load before it will resolve and export settings.
     studio = find_studio()
     with tempfile.TemporaryDirectory(dir=studio_workdir(studio)) as td:
         work = Path(td)
         _seed_cube(work / "seed.stl")
-        machine_j = _flatten_nozzle_chain("machine", printer, work)
-        process_j = _flatten_nozzle_chain("process", process, work)
         r = _run_studio([
             "--load-settings",
             f"{studio_path(machine_j, studio)};{studio_path(process_j, studio)}",
@@ -883,7 +1002,7 @@ def _export_from_studio(process: str, filament: str,
                 "bambu-studio --export-settings produced no file\n"
                 + (r.stdout or "") + (r.stderr or "")
             )
-        cfg = _corrections(json.loads(exported.read_text()))
+        cfg = _apply_bases(_corrections(json.loads(exported.read_text())), printer, process)
         if len(filaments) > 1:
             cfg = _widen_filament_keys(cfg, len(filaments))
         return _apply_presets(cfg, filaments)
@@ -904,7 +1023,7 @@ def _finalise(cfg: dict, process: str, fingerprint: str,
     cfg["inherits"] = process
     cfg["is_custom_defined"] = "1"
     cfg["printer_settings_id"] = printer
-    cfg["printer_model"] = PRINTER_MODEL
+    cfg["printer_model"] = printer.split(" 0.")[0]
     cfg["_printcad_fingerprint"] = fingerprint
 
     # The filament id needs exactly the same treatment, for exactly the same

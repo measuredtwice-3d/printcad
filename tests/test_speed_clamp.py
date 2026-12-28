@@ -28,7 +28,6 @@ compound the reduction.
 
 from __future__ import annotations
 
-import pytest
 
 # Every absolute extrusion-speed key Bambu ships in a P2S process profile,
 # read off a built 3MF rather than invented. Percentages are excluded.
@@ -159,25 +158,6 @@ def test_clamp_still_defaults_to_pla_when_no_filament_is_named():
     ceiling = pi.speed_ceiling(0.2)
     assert float(pi._first(clamped["inner_wall_speed"])) <= ceiling + 0.5
     assert notes
-
-
-def test_the_line_width_constant_matches_what_the_profile_ships():
-    """LINE_WIDTH was 0.42 while every built 3MF carries line_width 0.4.
-
-    The direction is the opposite of what it looks like: a wider assumed line
-    is more mm3 per mm of travel, so 0.42 made the ceiling 5 % LOWER than the
-    truth (250 mm/s rather than 262.5 at a 0.2 mm layer). It was conservative,
-    not permissive. Correcting it matches the profile and raises every ceiling;
-    it is not what let the over-speed through.
-    """
-    import print_intent as pi
-
-    assert pi.LINE_WIDTH == pytest.approx(0.4), (
-        f"LINE_WIDTH is {pi.LINE_WIDTH}; the P2S profiles ship line_width 0.4"
-    )
-    assert pi.speed_ceiling(0.2) == pytest.approx(262.5), (
-        "the 0.4 line width must give 262.5 mm/s at a 0.2 mm layer on PLA"
-    )
 
 
 def test_prototype_gap_infill_is_now_caught_at_the_coarse_layer():

@@ -30,7 +30,10 @@ version (AppData `system/` on Windows): treat that as an upgrade too.
    saves once per filament that printcad doesn't widen, a list of the wrong
    length, or a value Studio changed on load is a finding. This found two
    things on 2.9 that the tests and the sweep had not.
-5. **Record it:** add the version to `version.TESTED_STUDIO`, a section to
+5. **Refresh the ground truth:** save an untouched P2S project from the new Studio
+   and update `tests/fixtures/studio_saved/` from it, so
+   `tests/test_bambu_presets.py` compares with what that version saves.
+6. **Record it:** add the version to `version.TESTED_STUDIO`, a section to
    `STUDIO-VERSIONS.md` (what changed, what printcad did about it, new options
    worth trying) and a line to `CHANGELOG.md`.
 

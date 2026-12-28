@@ -365,7 +365,7 @@ def per_filament_keys() -> frozenset:
         import print_profile
         try:
             keys = set(print_profile.filament_preset(print_profile.DEFAULT_FILAMENT))
-            _preset_keys_cache = frozenset(keys - print_profile._PRESET_META)
+            _preset_keys_cache = frozenset(keys - print_profile.PRESET_META)
         except print_profile.ProfileUnavailable:
             _preset_keys_cache = frozenset()
     return PER_FILAMENT | _preset_keys_cache
@@ -751,45 +751,6 @@ def compare(plan: Plan, cfg: dict, plates: dict[int, dict]) -> list[str]:
     return problems
 
 
-def with_machine_gcode(cfg: dict) -> dict:
-    """The printer's real start/end/change routines put back into a settings dict.
-
-    printcad's Studio export carries generic stand-ins for them, because the
-    P2S keeps its routines in separate "<printer> template <key>.json" files
-    the export does not merge. The Studio app restores them when it opens a
-    3MF -- parts print fine -- but the CLI slices what the file says. With no
-    change routine a switch comes out as a bare "M1020 S<n>", with none of the
-    printer's own routine around it: not what the printer will run, and not
-    the "M620 S<n>A" that gcode_summary reads. A slice meant to show what the
-    app will do needs them back.
-
-    The templates are the ones the machine preset's chain ``include``s, which
-    for the 0.2 nozzle are the 0.4's: it inherits them, and ships none of
-    its own named after itself.
-    """
-    import print_profile
-
-    cfg = dict(cfg)
-    prof = print_profile.profiles_dir()
-    if prof is None:
-        return cfg
-    printer = cfg.get("printer_settings_id") or print_profile.PRINTER_SETTINGS_ID
-    try:
-        chain = print_profile.preset_chain("machine", printer)
-    except print_profile.ProfileUnavailable:
-        return cfg
-    # Nearest include wins, as nearest anything does in a preset chain.
-    for d in reversed(chain):
-        for inc in d.get("include") or []:
-            f = prof / "machine" / f"{inc}.json"
-            if not f.exists():
-                continue
-            for k, v in json.loads(f.read_text()).items():
-                if k.endswith("gcode") and isinstance(v, str):
-                    cfg[k] = v
-    return cfg
-
-
 def slice_with_studio(threemf: Path) -> tuple[dict, dict[int, dict]]:
     """Slice every plate with the Studio CLI. Returns (result.json, per-plate summaries)."""
     result, plates = slice_gcode(threemf)
@@ -809,7 +770,7 @@ def slice_gcode(threemf: Path) -> tuple[dict, dict[int, str]]:
             members = {n: z.read(n) for n in z.namelist()}
         cfg = json.loads(members["Metadata/project_settings.config"])
         members["Metadata/project_settings.config"] = json.dumps(
-            with_machine_gcode(cfg), indent=4).encode("utf-8")
+            print_profile.with_machine_gcode(cfg), indent=4).encode("utf-8")
         with zipfile.ZipFile(work / "in.3mf", "w", zipfile.ZIP_DEFLATED) as zz:
             for n, data in members.items():
                 zz.writestr(n, data)
@@ -838,7 +799,6 @@ def check(report, threemf: Path, name: str) -> None:
     only evidence that a plan prints as written is a slice. Cached by the
     3MF's hash: the slice takes Studio a couple of minutes.
     """
-    import hashlib
 
     import build
     import inspect_mesh

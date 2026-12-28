@@ -1,6 +1,6 @@
 {
- "commit": "1cba8e2",
- "generated": "2026-12-17",
+ "commit": "c281c3a",
+ "generated": "2026-12-28",
  "parts": {
   "colour_knobs": {
    "checks": {
@@ -241,7 +241,7 @@
    "settings": {
     "curr_bed_type": "Textured PEI Plate",
     "elefant_foot_compensation": "0.15",
-    "enable_prime_tower": "0",
+    "enable_prime_tower": "1",
     "enable_support": "0",
     "fan_min_speed": "100",
     "filament_max_volumetric_speed": "7.5",
@@ -317,7 +317,7 @@
    "settings": {
     "curr_bed_type": "Textured PEI Plate",
     "elefant_foot_compensation": "0.15",
-    "enable_prime_tower": "0",
+    "enable_prime_tower": "1",
     "enable_support": "0",
     "fan_min_speed": "100",
     "filament_max_volumetric_speed": "21",
@@ -397,7 +397,7 @@
    "settings": {
     "curr_bed_type": "Textured PEI Plate",
     "elefant_foot_compensation": "0.15",
-    "enable_prime_tower": "0",
+    "enable_prime_tower": "1",
     "enable_support": "0",
     "fan_min_speed": "100",
     "filament_max_volumetric_speed": "21",
@@ -477,10 +477,10 @@
    "settings": {
     "curr_bed_type": "Textured PEI Plate",
     "elefant_foot_compensation": "0.15",
-    "enable_prime_tower": "0",
+    "enable_prime_tower": "1",
     "enable_support": "0",
     "fan_min_speed": "100",
-    "filament_max_volumetric_speed": "40",
+    "filament_max_volumetric_speed": "21",
     "filament_settings_id": "Bambu PLA Basic @BBL P2S - printcad",
     "flush_into_support": "1",
     "flush_multiplier": "1",

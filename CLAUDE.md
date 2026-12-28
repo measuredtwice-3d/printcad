@@ -25,6 +25,7 @@ stands: read a part name as "a part where this went wrong".
 ./cad fins <part>         # breakaway support fins for a tilted part -> fins.stl
 ./cad flush <part|x.3mf>  # add flush objects to a multi-colour plate; slice what they save and cost
 ./cad trace <image>       # pencil trace or line art -> an OpenSCAD polygon
+./cad makerworld <part>    # print files MakerWorld accepts, for the P2S and P1S
 ./cad sweep               # check every part, diff against tests/baseline.json
 ./cad list                # what parts exist
 ./cad --timing <cmd>      # where the seconds went (also PRINTCAD_TIMING=1)

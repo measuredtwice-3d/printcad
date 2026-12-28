@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import scad_exe
@@ -143,6 +144,63 @@ def _scad_literal(v) -> str:
     return '"' + str(v).replace('"', r"\"") + '"'
 
 
+@dataclass
+class PartSettings:
+    """A part's resolved print settings, and what they were made from."""
+    settings: dict          # what goes in the 3MF
+    base: dict              # Bambu's own profile, before the part changed anything
+    overrides: dict         # the process keys the part and its intent set
+    plan: object            # colours.Plan, or None
+    notes: list[str]
+    filament: str | None    # as print.json names it
+    filament2: str | None
+
+
+def part_settings(name: str, model: str = "P2S", filament: str | None = None) -> PartSettings:
+    """The print settings of a part, for one printer.
+
+    ``filament`` prints it in another filament than print.json's, for a printer
+    whose own preset fits the roll better (./cad makerworld).
+    """
+    import colours
+    import print_intent
+    import print_profile
+
+    (process, overrides, notes, named, filament2,
+     filament_overrides) = print_intent.resolve(name)
+    filament = filament or named
+    objects = [o["name"] for o in config_of(name).get("objects") or []] or [name]
+    plan = colours.load(part_dir(name), objects)
+    kw = {"filament": filament} if filament else {}
+    kw["nozzle"] = print_intent.nozzle_of(name)
+    if filament2:
+        kw["filament2"] = filament2
+    if plan:
+        if filament2:
+            raise SystemExit(f"parts/{name}/print.json: colours and support_interface "
+                             "both want filament slots; use one or the other")
+        # Each colour slot loads its own preset (the part's unless the plan
+        # names another); print_profile resolves every slot's per-filament
+        # values from its preset, and colours.widen pads what is left.
+        presets = plan.preset_list(filament or print_profile.DEFAULT_FILAMENT)
+        kw["filament"] = presets[0]
+        kw["extra"] = tuple(presets[1:])
+    base = print_profile.base_profile(process=process, model=model, **kw)
+    if model != "P2S":
+        # A P2S speed is one per hotend; a printer with one hotend has one.
+        overrides = {k: v[:len(base[k])] if isinstance(v, list) and isinstance(base.get(k), list)
+                     else v for k, v in overrides.items()}
+    settings = print_intent.merge(base, overrides)
+    # Filament-side values last: they are the most specific thing a part
+    # can say, and they only mean anything because filament_settings_id
+    # now carries the preset suffix -- without it Studio matches the stock
+    # name and discards them.
+    settings.update(filament_overrides)
+    if plan:
+        settings, base = colours.widen(settings, plan), colours.widen(base, plan)
+    return PartSettings(settings, base, overrides, plan, notes, filament, filament2)
+
+
 def _attach_settings(name: str, threemf: Path) -> None:
     """Write the part's print settings into its 3MF.
 
@@ -152,37 +210,14 @@ def _attach_settings(name: str, threemf: Path) -> None:
     is missing something the user asked it to carry.
     """
     import colours
+    import heights
     import print_intent
     import print_profile
 
     try:
-        (process, overrides, notes, filament, filament2,
-         filament_overrides) = print_intent.resolve(name)
-        objects = [o["name"] for o in config_of(name).get("objects") or []] or [name]
-        plan = colours.load(part_dir(name), objects)
-        kw = {"filament": filament} if filament else {}
-        kw["nozzle"] = print_intent.nozzle_of(name)
-        if filament2:
-            kw["filament2"] = filament2
-        if plan:
-            if filament2:
-                raise SystemExit(f"parts/{name}/print.json: colours and support_interface "
-                                 "both want filament slots; use one or the other")
-            # Each colour slot loads its own preset (the part's unless the plan
-            # names another); print_profile resolves every slot's per-filament
-            # values from its preset, and colours.widen pads what is left.
-            presets = plan.preset_list(filament or print_profile.DEFAULT_FILAMENT)
-            kw["filament"] = presets[0]
-            kw["extra"] = tuple(presets[1:])
-        settings = print_profile.base_profile(process=process, **kw)
-        settings = print_intent.merge(settings, overrides)
-        # Filament-side values last: they are the most specific thing a part
-        # can say, and they only mean anything because filament_settings_id
-        # now carries the preset suffix -- without it Studio matches the stock
-        # name and discards them.
-        settings.update(filament_overrides)
-        if plan:
-            settings = colours.widen(settings, plan)
+        got = part_settings(name)
+        settings, plan, notes = got.settings, got.plan, got.notes
+        filament, filament2 = got.filament, got.filament2
         print_profile.write_settings(threemf, settings)
         if plan:
             done = colours.apply(threemf, plan, settings)
@@ -199,6 +234,12 @@ def _attach_settings(name: str, threemf: Path) -> None:
                     if plan.plate_of(o) == p:
                         line += f"; {n} triangles of {o} painted"
                 print(line)
+        ranges = heights.load(part_dir(name))
+        if ranges:
+            own = {o: v.get("layer_height") for o, v in plan.settings.items()} if plan else {}
+            for line in heights.apply(threemf, ranges, settings,
+                                      f"parts/{name}/print.json", own):
+                print(f"  height range {line}")
         intent = print_intent.load_intent(name).get("intent", "standard")
         # Say when nothing was chosen: dragon_egg was built for a silk roll in
         # PLA Basic's settings because its print.json named no filament, and

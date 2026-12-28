@@ -8,6 +8,22 @@ tested on ([STUDIO-VERSIONS.md](STUDIO-VERSIONS.md)).
 
 ## [Unreleased]
 
+- **Fix: every 0.4 mm part carried about 40 wrong process settings.** Bambu
+  Studio's `--export-settings` ignores what a preset inherits, so parts printed
+  with Studio's built-in defaults: 0.4 mm lines where Bambu uses 0.42 and 0.45, a
+  0.6 mm solid top for 1.0, and wrong support, ironing and seam values. Parts now
+  get Bambu's own, checked against projects saved by Studio. **Rebuilding a part
+  changes how it prints:** a little more plastic (up to 9% on the parts measured).
+  The Arachne wall generator is kept on purpose; `"wall_generator": "classic"` in
+  a part's `overrides` turns it off.
+- `./cad makerworld <part>` writes print files MakerWorld accepts, for the P2S and
+  the P1S, and slices each one to prove it.
+- `print.json` `height_ranges` prints part of an object's height with other
+  settings, such as a solid band where a part is thin.
+- Third-party filament presets (SUNLU, Polymaker and others) are found, and a
+  filament that isn't made for the printer is refused.
+- 3MFs carry the printer's real start, end and filament-change G-code.
+
 ## [0.2.0] - 2026-12-23
 
 Tested with Bambu Studio 02.09.02.65.

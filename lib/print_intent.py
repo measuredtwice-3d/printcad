@@ -45,16 +45,15 @@ MAX_ACCEL = 20000.0            # mm/s^2
 # walls is asking for something the machine cannot deliver.
 PLA_MAX_VOLUMETRIC = 21.0
 
-# Every P2S process profile ships line_width 0.4, and so do inner_wall,
-# initial_layer and sparse_infill -- verified across all 34 built 3MFs.
+# Bambu's outer wall and top surface line on every P2S 0.4 process. Its inner
+# walls and infill are 0.45, so their true ceiling is 7 % lower still; Studio
+# applies that itself when slicing.
 #
-# This was 0.42. Note the direction: a WIDER assumed line means more mm3 per mm
-# of travel, so the computed ceiling was 5 % LOWER than the truth (250 mm/s
-# rather than 262.5 at a 0.2 mm layer). Conservative, not permissive -- so this
-# correction is about matching the profile, and it RAISES every ceiling. The
-# clamp was never letting speeds through on account of this; it was letting them
-# through because it measured against PLA's flow rate whatever was loaded.
-LINE_WIDTH = 0.4
+# Between 2026-09 and 2026-12-28 this said 0.4, "verified across all 34 built
+# 3MFs". They all did say 0.4: they all carried Studio's compiled-in default,
+# because the export had lost Bambu's own value (print_profile, point 3). A
+# number read back out of our own files proves nothing about Bambu's.
+LINE_WIDTH = 0.42
 
 
 def speed_ceiling(layer_height: float, line_width: float = LINE_WIDTH,
@@ -66,6 +65,15 @@ def speed_ceiling(layer_height: float, line_width: float = LINE_WIDTH,
     """
     return volumetric / (line_width * layer_height)
 
+
+# --- the house setting ------------------------------------------------------
+# The one place every part departs from Bambu's process on purpose. Bambu's P2S
+# processes use the Classic wall generator, which drops whatever is thinner
+# than a line. Every printcad part so far printed with Arachne, which narrows
+# its lines to fit (it came in by accident, as Studio's compiled-in default),
+# and the crests, lettering and thin petals here were designed and judged on
+# it. A part that wants Classic says so in its overrides.
+HOUSE = {"wall_generator": "arachne"}
 
 # --- presets ---------------------------------------------------------------
 # Each is a set of deltas against the chosen Bambu process profile, expressed
@@ -362,8 +370,7 @@ SUPPORT_INTERFACE_SETTINGS: dict[str, str] = {
     # purge goes into the part, into the support, or nowhere -- and "nowhere"
     # means the old material sits in the melt zone while the nozzle comes up to
     # the new material's temperature. PETG left at PLA temperature under-melts
-    # and packs; PLA left at PETG temperature carbonises. Bambu's exported
-    # default for the P2S is enable_prime_tower=0.
+    # and packs; PLA left at PETG temperature carbonises.
     "enable_prime_tower": "1",
     # Flushing PETG into the PLA support contaminates the exact interface the
     # technique depends on, and it is ON by default.
@@ -445,14 +452,14 @@ ADHESION_FANS: dict[str, list[str]] = {
 
 # first_layer is read off Bambu's own process chain, never written here,
 # because it depends on the nozzle: every P2S process inherits a first-layer
-# line wider than the nozzle (0.5 mm at 0.4, 0.25 at 0.2), and printcad's
-# export carries 0.4 for every 0.4 process because --export-settings resolves
-# only the leaf preset. The infill then runs at the chain's first-layer WALL
+# line wider than the nozzle (0.5 mm at 0.4, 0.25 at 0.2). Every part gets that
+# line now; naming it here keeps it if an override narrows line_width. What the
+# group changes is the first layer's infill, which runs at the chain's first-layer WALL
 # speed rather than its own (50 rather than 105 mm/s at 0.4), so it has time
 # to wet the plate.
 #
-# The brim is outer_only at the chain's 0.1 mm gap; the export carries 0,
-# which prints the brim fused to the part's bottom edge.
+# The brim is outer_only at the chain's 0.1 mm gap; 0 would print the brim
+# fused to the part's bottom edge.
 #
 # DELIBERATELY ABSENT: brim ears. Studio's brim_ears draws ears only at points
 # placed by hand with its brim-ears tool (Brim.cpp make_brim_ears reads
@@ -501,8 +508,8 @@ def _apply_adhesion(name: str, want, process: str,
         chain = print_profile.process_preset(process)
     if groups.get("first_layer"):
         overrides["initial_layer_line_width"] = chain["initial_layer_line_width"]
-        # Studio 2.9 split first-layer infill into its own width; the export
-        # carries 0 for it, and initial_layer_line_width no longer covers it.
+        # Studio 2.9 split first-layer infill into its own width, and
+        # initial_layer_line_width no longer covers it.
         if "initial_layer_infill_line_width" in chain:
             overrides["initial_layer_infill_line_width"] = chain["initial_layer_infill_line_width"]
         overrides["initial_layer_infill_speed"] = chain["initial_layer_speed"]
@@ -684,7 +691,7 @@ def resolve(name: str) -> tuple[str, dict, list[str], str | None, str | None, di
     noz = NOZZLES[nozzle_of(name)]
     preset = noz.presets[intent]
     process = preset["_process"]
-    overrides = {k: v for k, v in preset.items() if not k.startswith("_")}
+    overrides = {**HOUSE, **{k: v for k, v in preset.items() if not k.startswith("_")}}
 
     filament = cfg.get("filament")
     filament2, notes = None, []

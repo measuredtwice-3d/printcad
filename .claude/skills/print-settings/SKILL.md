@@ -110,11 +110,16 @@ face but no fine detail is better served by dropping `outer_wall_speed` at
 0.20 mm than by going to 0.12 mm.
 
 **Where we deliberately depart from Bambu:** `strength` raises `wall_loops` to 4
-and infill to 40%, and `prototype` drops infill to 10%. Bambu ships one profile
+and infill to 40%, `prototype` drops infill to 10%, and every part uses the
+Arachne wall generator where Bambu's P2S processes use Classic
+(`print_intent.HOUSE`). Bambu ships one profile
 family for general use; a part known to be load-bearing or known to be
 disposable can do better than a general default. That is a considered departure,
-not an oversight — but it means walls and infill are the *only* two keys where
-our presets contradict Bambu's own judgement, so change them with a reason.
+not an oversight — but it means these are the *only* keys where our presets
+contradict Bambu's own judgement, so change them with a reason. Arachne stays
+because every part here was designed and judged on it: it narrows its lines to
+print thin lettering, crests and petals that Classic drops. A part that wants
+Classic sets `"overrides": {"wall_generator": "classic"}`.
 
 ## PLA Basic vs Matte, and other filaments
 
@@ -220,6 +225,22 @@ profile by name similarity (`HF` is High Flow, not high quality) is how an
 unknown roll gets asked to melt at twice the rate anything has established it
 can.
 
+## Different settings over part of the height
+
+A thin or loaded band can print solid while the rest keeps its infill:
+
+```json
+{"height_ranges": {"egg_bottom": [{"from": 62, "to": 92, "set": {"wall_loops": "6"}}]}}
+```
+
+Heights are in the part's model frame, objects are named as in `part.json` (a
+single-object part goes by its own name), and `set` takes process keys. Studio
+shows each as a Height Range Modifier, and its CLI and MakerWorld honour it too.
+It costs far less than more walls everywhere: on `parts/santa_egg_strong` 54
+minutes and 28 g made the petal band solid, where 5 walls over that half took 2
+hours and 81 g. `lib/heights.py` refuses a range that misses the object or sets a
+key Studio doesn't know.
+
 ## Stay inside what the P2S can do
 
 Settings are clamped to the machine in `lib/print_intent.py`, and any clamp is
@@ -228,12 +249,12 @@ reported at build time rather than applied silently. The limits that bite:
 | | |
 |---|---|
 | layer height | 0.08–0.28 mm (0.4 nozzle), 0.04–0.14 mm (0.2 nozzle) |
-| max speed X/Y | 600 mm/s |
+| max speed X/Y | 1000 mm/s |
 | PLA flow ceiling | 21 mm³/s (0.4 nozzle; 2 mm³/s on the 0.2, see below) |
 | build volume | 256 × 256 × 256 mm |
 
 **The flow ceiling is the one that catches people out.** The gantry moves at
-600 mm/s, but the hotend only melts 21 mm³/s of PLA. At a 0.42 mm line and
+1000 mm/s, but the hotend only melts 21 mm³/s of PLA. At a 0.42 mm line and
 0.2 mm layer that is about **250 mm/s** — so asking for 500 mm/s walls is asking
 for something the machine physically cannot do, and the slicer would quietly
 slow it down. Never quote a speed to the user without checking it against
@@ -314,16 +335,6 @@ two 0.4 walls are 0.8 mm, four 0.22 walls are 0.88 mm.
   at 0.4. The machine G-code templates come through the machine chain's `include`
   lists, because the 0.2 printer has no template files named after itself.
 
-**Why the profile code had to change.** Studio's `--export-settings` resolves only
-the preset file it is handed, not what it `inherits`. A 0.2 process keeps its line
-widths, layer heights and shells in a base of its own (for example
-`fdm_process_single_0.08_nozzle_0.2`), and the 0.2 printer inherits the 0.4
-printer's speeds and accelerations. Exported as given, a 0.2 part came back with
-0.4 mm lines, a 0.2 mm first layer over the 0.14 maximum, and the machine at
-500 mm/s and 1000 mm/s². `print_profile._flatten_nozzle_chain` merges every file
-in the chain whose name contains "nozzle" into the leaf first. On a 0.4 preset it
-is a no-op: a before and after `./cad sweep` was byte-identical.
-
 ## Printing a part tilted
 
 A part posed at 45 degrees prints with its layers running diagonally across the
@@ -374,8 +385,8 @@ costs something:
 | group | sets | numbers from | cost |
 |---|---|---|---|
 | `fans` | part fan off, both aux fans at 0, for the first 3 layers, in every filament slot | Bambu's own PETG HF, ABS and PAHT-CF presets; PLA's stop the part fan for 1 layer and run the aux fans at 40 % | the first 0.6 mm print softer, so not for face-down art |
-| `first_layer` | first-layer line at Bambu's width (0.5 mm on the 0.4, 0.25 on the 0.2); first-layer infill at the first-layer wall speed (50 or 40 mm/s, not 105 or 50) | the part's own Bambu process chain, since printcad's export carries 0.4 mm | a slower first layer on a big footprint |
-| `brim` | outer brim, width in mm (`true` gives 5), 0.1 mm off the part | Bambu's own `brim_width` and `brim_object_gap`; the export carries a 0 mm gap, which fuses a brim to the part | has to be cut off |
+| `first_layer` | first-layer line at Bambu's width (0.5 mm on the 0.4, 0.25 on the 0.2); first-layer infill at the first-layer wall speed (50 or 40 mm/s, not 105 or 50) | the part's own Bambu process chain | a slower first layer on a big footprint |
+| `brim` | outer brim, width in mm (`true` gives 5), 0.1 mm off the part | Bambu's own `brim_width` and `brim_object_gap` | has to be cut off |
 
 The part's own `overrides` still win over any group.
 
@@ -492,6 +503,30 @@ why `quality` is a much smaller premium than it looks, and why `prototype` is
 fast because it extrudes *less plastic* (2 walls, 10% infill), not because it
 moves quicker.
 
+## Files for MakerWorld
+
+```
+./cad makerworld <part>                                  # P2S and P1S
+./cad makerworld <part> --printer P1S --filament "SUNLU Silk PLA+"
+```
+
+writes `out/<part>/<part>_makerworld_<printer>.3mf` and slices each to prove it.
+Don't upload the part's own 3MF: MakerWorld refuses its `- printcad` filament
+name. These carry Bambu's own preset names with the changes declared, for the
+Standard hotend. Uploading is the user's call.
+
+- **The P1S file is built from Bambu's P1S presets**, not the P2S's renamed: the
+  process of the same layer height (`0.24mm Standard` is `0.24mm Draft` there)
+  and the same filament's preset for that printer. MakerWorld offers it to the
+  X1 and other P1 printers as well.
+- **No-print corner:** those beds lose 18 x 28 mm at the front left. A layout
+  that covers it is turned 90°; one that can't be is refused.
+- **`--filament`** is for a roll with a real preset on that printer and none on
+  the P2S. All of Studio's third-party presets (SUNLU, Polymaker, eSUN ...) are for
+  other printers, and the build refuses a filament that isn't made for the
+  printer, because Studio would swap it on opening.
+- A P1S file is sliced, never printed: say so in the listing.
+
 ## The profile cache
 
 Profiles are generated by driving Bambu Studio and cached under `out/.profiles/`,
@@ -506,6 +541,35 @@ slow path once. There is nothing to clear by hand.
 If Studio is not installed, the build still produces a valid geometry 3MF and says
 so; only the settings are missing, and a colour part WARNs that it could not be
 sliced to verify.
+
+## Where the values come from
+
+**Studio's `--export-settings` reads only the preset file it is handed, not what
+that file `inherits`.** The rest comes back as Studio's compiled-in defaults,
+which look plausible. This was found four separate times (elephant foot and the
+bed, filament values, the 0.2 nozzle, then on 2026-12-28 about 40 process keys in
+every 0.4 part) because each fix patched only the values that had been noticed.
+
+Now `print_profile._apply_bases` lays the whole machine and process chain over
+the export, `_apply_presets` does the filaments, and `with_machine_gcode` puts in
+the printer's own G-code. `tests/test_bambu_presets.py` holds about 300 values to
+projects saved by Studio itself. **Never confirm a Bambu value by reading it out
+of a printcad 3MF:** `LINE_WIDTH` was once set to 0.4 because "all 34 built 3MFs"
+said so, and all 34 had the bug.
+
+What it changed, rebuilt and sliced before and after:
+
+| part | before | after |
+|---|---|---|
+| `l_bracket` | 34 m, 10.3 g | 33 m, 10.9 g |
+| `spirit_box` plate 1 | 3 h 57, 103.8 g | 3 h 36, 109.2 g |
+| `santa_egg_strong` | 7 h 23, 191.5 g | 7 h 39, 209.5 g |
+| `wreath_hanger` | 45 m, 26.2 g | 48 m, 26.2 g |
+| `fm1_knobs` (0.2 nozzle) | 4 h 47, 26.2 g | 4 h 48, 26.3 g |
+
+Lines are 0.42 (outer) and 0.45 mm (inner and infill) for 0.4, the solid top is
+1.0 mm for 0.6 (0.6 on `quality`), and supports lean on Bambu's own numbers. A
+part keeps its old settings until it is rebuilt.
 
 ## Per-filament values
 

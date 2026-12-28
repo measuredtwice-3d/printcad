@@ -23,7 +23,6 @@ import zipfile
 from pathlib import Path
 
 import pytest
-import trimesh
 
 import inspect_mesh
 import print_intent
@@ -139,36 +138,10 @@ def test_filament_for_picks_the_nozzle_variant(bambu):
         f("Bambu PLA Basic @BBL P2S Imaginary", 0.2)
 
 
-def test_a_0_4_preset_is_handed_to_studio_untouched(bambu, tmp_path):
-    """The flattening must be a no-op on every part that already printed."""
-    for kind, name in (("machine", print_profile.PRINTER_SETTINGS_ID),
-                       ("process", "0.12mm High Quality @BBL P2S")):
-        assert print_profile._flatten_nozzle_chain(kind, name, tmp_path) == \
-            bambu / kind / f"{name}.json"
-
-
-def test_a_0_2_preset_carries_its_nozzle_base(bambu, tmp_path):
-    proc = json.loads(print_profile._flatten_nozzle_chain(
-        "process", "0.08mm High Quality @BBL P2S 0.2 nozzle", tmp_path).read_text())
-    assert proc["line_width"] == "0.22" and proc["outer_wall_line_width"] == "0.22"
-    assert proc["layer_height"] == "0.08" and proc["initial_layer_print_height"] == "0.1"
-    assert proc["outer_wall_speed"][0] == "60", "the leaf still wins over its base"
-    assert proc["inherits"] == "fdm_process_single_common", "shared bases stay as at 0.4"
-
-    mach = json.loads(print_profile._flatten_nozzle_chain(
-        "machine", print_profile.PRINTERS[0.2], tmp_path).read_text())
-    assert mach["nozzle_diameter"] == ["0.2"] and mach["max_layer_height"] == ["0.14"]
-    assert "machine_max_speed_x" in mach, "the 0.4 printer file's speeds come along"
-    assert mach["inherits"] == "fdm_bbl_3dp_001_common"
-    assert "include" not in mach
-
-
 def test_with_machine_gcode_finds_the_templates_a_0_2_inherits(bambu):
     """No "Bambu Lab P2S 0.2 nozzle template *.json" exists; the 0.2 machine
     includes the 0.4's through its parent."""
-    import colours
-
-    cfg = colours.with_machine_gcode({"printer_settings_id": print_profile.PRINTERS[0.2],
+    cfg = print_profile.with_machine_gcode({"printer_settings_id": print_profile.PRINTERS[0.2],
                                       "change_filament_gcode": ""})
     assert "M620" in cfg["change_filament_gcode"]
     assert cfg["machine_start_gcode"].strip()

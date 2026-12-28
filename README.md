@@ -308,6 +308,7 @@ geometry only and colour parts WARN unverified. macOS isn't supported by
 ./cad probe dragon_egg  # measure a built part without rendering it
 ./cad web dragon_egg    # browser viewer: filament colours, plates, sections
 ./cad flush dragon.3mf --with fidget.3mf   # print something useful with the purge
+./cad makerworld <part> # print files MakerWorld accepts, for the P2S and P1S
 ./cad sweep             # check every part, diff against the committed baseline
 ./cad test              # the checker's own regression tests
 ./cad doctor            # every dependency, and the fix for anything missing
@@ -512,6 +513,10 @@ publish 3MFs and would rather they did not name the tool:
 ```bash
 export PRINTCAD_PRESET_SUFFIX="- custom"    # e.g. in ~/.bashrc
 ```
+
+For MakerWorld, don't upload the part's own 3MF: it refuses the suffixed
+filament name. `./cad makerworld <part>` writes a file for the P2S and one for
+the P1S under Bambu's own preset names, and slices each to prove it.
 
 ## Publishing your own fork safely
 

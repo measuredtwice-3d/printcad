@@ -59,11 +59,11 @@ colour plan done without that check passing. Two things it taught:
 - **Per-filament settings:** every per-filament setting must be as long as the
   filament list (`colours.widen`). Studio 2.07's export leaves ~50 one entry
   long, and slot 2 then printed only at top surfaces, with no prime tower.
-- **Machine G-code:** printcad's profiles carry generic start/end G-code and an
+- **Machine G-code:** Studio's export carries generic start/end G-code and an
   empty filament-change routine. The P2S keeps its real ones in
-  `<printer> template *.json` files the export does not merge. The app
-  restores them on opening, so parts print fine. The CLI does not, so the
-  check puts them back (`colours.with_machine_gcode`) before slicing.
+  `<printer> template *.json` files the export does not merge.
+  `print_profile.with_machine_gcode` puts them in every profile, and the check
+  does it again for a 3MF built before 2026-12-28.
 
 **Cutting a colour part's waste.** Measured on `parts/halloween_mushroom`
 (NOTES.md has the table): switches happen per layer, not per object. So

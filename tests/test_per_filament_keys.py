@@ -23,7 +23,7 @@ def test_every_key_a_filament_preset_defines_is_per_filament():
     per = colours.per_filament_keys()
     for name in (print_profile.DEFAULT_FILAMENT, "Bambu PLA Matte @BBL P2S",
                  "Generic PLA Silk @BBL P2S", "Generic PETG @BBL P2S"):
-        defined = set(print_profile.filament_preset(name)) - print_profile._PRESET_META
+        defined = set(print_profile.filament_preset(name)) - print_profile.PRESET_META
         missing = sorted(k for k in defined if k not in per and not k.startswith("filament_"))
         assert not missing, f"{name}: per-filament keys widen would leave one entry long: {missing}"
 

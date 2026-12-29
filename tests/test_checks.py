@@ -1418,7 +1418,10 @@ def _pipeline(tmp_parts, monkeypatch, tmp_path, name="cube_scad"):
         cfg["filament_settings_id"] = ids
         if len(ids) > 1:
             cfg = print_profile._widen_filament_keys(cfg, len(ids))
-        return cfg
+        # And each slot's values come from its own preset. Without this a PETG
+        # part kept the fixture's PLA temperature on a Standard hotend; High
+        # Flow applies the presets again later, which hid it.
+        return print_profile._apply_presets(cfg, ids)
 
     monkeypatch.setattr(print_profile, "_export_from_studio", _export)
     monkeypatch.setattr(print_profile, "CACHE", tmp_path / "profiles")
@@ -1519,6 +1522,31 @@ def test_pipeline_end_to_end_honours_quality_intent(
         "0.12mm High Quality @BBL P2S - printcad", (
             "the process follows the intent, and still carries the suffix"
         )
+
+
+@pytest.mark.parametrize("filament, want", [
+    (None, "225"),                                     # PLA Basic 220 + 5
+    ("Bambu PETG Basic @BBL P2S 0.4 nozzle", "255"),   # PETG Basic 250 + 5
+])
+def test_strength_bumps_the_loaded_filaments_own_temperature(
+        tmp_parts, tmp_path, monkeypatch, openscad, filament, want):
+    """strength's +5 C is over the filament loaded, not over PLA.
+
+    It was a fixed 225 until 2026-12-19: PETG Basic strength parts (both
+    wreath hangers, curtain_rod_cup) went to the printer 25 C under Bambu's
+    own PETG preset -- colder, so weaker layer bonds, from the intent whose
+    whole point is layer bonding.
+    """
+    import json as _json
+
+    pj = {"intent": "strength"}
+    if filament:
+        pj["filament"] = filament
+    (tmp_parts / "cube_scad" / "print.json").write_text(_json.dumps(pj))
+
+    cfg = _project_settings(_pipeline(tmp_parts, monkeypatch, tmp_path))
+    temp = cfg["nozzle_temperature"]
+    assert (temp[0] if isinstance(temp, list) else temp) == want
 
 
 # --- the filament side of the preset-suffix defect --------------------------

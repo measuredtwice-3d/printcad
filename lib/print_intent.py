@@ -133,7 +133,12 @@ PRESETS: dict[str, dict] = {
         "outer_wall_speed": "150",
         "inner_wall_speed": "200",
         # Slower and hotter bonds layers better, which is the weak axis.
-        "nozzle_temperature": ["225"],
+        # +5 C over the LOADED filament's own temperature (resolve()). This was
+        # a fixed ["225"] -- PLA Basic's 220 + 5 -- until 2026-12-19, when
+        # curtain_rod_cup asked for PETG Basic (stock 250) and the file said
+        # 225: every PETG strength part (both wreath hangers) had been printing
+        # 25 C colder than Bambu's own preset, the opposite of this intent.
+        "_nozzle_bump": 5,
     },
 }
 
@@ -190,7 +195,7 @@ PRESETS_02: dict[str, dict] = {
         "top_shell_layers": "10",
         "bottom_shell_layers": "8",
         "sparse_infill_pattern": "cubic",
-        "nozzle_temperature": ["225"],
+        "_nozzle_bump": PRESETS["strength"]["_nozzle_bump"],
     },
 }
 
@@ -649,6 +654,24 @@ def _fmt(v: float) -> str:
     return f"{v:g}"
 
 
+def stock_nozzle_temperature(process: str, filament: str | None,
+                             nozzle: float = NOZZLE) -> float | None:
+    """The nozzle temperature Studio resolves for this filament, or None.
+
+    None when the profile can't be resolved (no Studio): the file then keeps
+    the filament's own temperature rather than a guessed one.
+    """
+    try:
+        try:
+            from print_profile import base_profile, DEFAULT_FILAMENT
+        except ModuleNotFoundError:
+            from lib.print_profile import base_profile, DEFAULT_FILAMENT
+        cfg = base_profile(process, filament or DEFAULT_FILAMENT, nozzle=nozzle)
+    except Exception:
+        return None
+    return _as_float(cfg.get("nozzle_temperature"))
+
+
 def load_intent(name: str) -> dict:
     """Read parts/<name>/print.json, or {} if the part does not declare one."""
     import build
@@ -714,6 +737,15 @@ def resolve(name: str) -> tuple[str, dict, list[str], str | None, str | None, di
     overrides.update(cfg.get("overrides", {}))
     if "process" in cfg:
         process = cfg["process"]
+
+    # An intent's temperature bump is relative to the filament actually loaded:
+    # a fixed number is right for exactly one material. A part's own
+    # nozzle_temperature (overrides or filament_overrides) still wins.
+    bump = preset.get("_nozzle_bump")
+    if bump and "nozzle_temperature" not in overrides:
+        stock = stock_nozzle_temperature(process, filament, noz.diameter)
+        if stock is not None:
+            overrides["nozzle_temperature"] = [_fmt(stock + bump)]
 
     # Clamp against the filament actually loaded, not against PLA. A part that
     # states its own flow ceiling in filament_overrides is the case this exists

@@ -23,6 +23,9 @@ tested on ([STUDIO-VERSIONS.md](STUDIO-VERSIONS.md)).
 - Third-party filament presets (SUNLU, Polymaker and others) are found, and a
   filament that isn't made for the printer is refused.
 - 3MFs carry the printer's real start, end and filament-change G-code.
+- Fix: the `strength` intent raised the nozzle to a fixed 225 °C (PLA's 220 + 5)
+  whatever the filament, so a PETG part printed 25 °C under Bambu's own preset.
+  It is now +5 °C over the loaded filament's own temperature.
 
 ## [0.2.0] - 2026-12-23
 

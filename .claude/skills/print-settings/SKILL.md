@@ -311,7 +311,11 @@ two 0.4 walls are 0.8 mm, four 0.22 walls are 0.88 mm.
 | `strength` | 0.10mm Standard @BBL P2S 0.2 nozzle | 0.10 | 7 | 40% cubic | 10 / 8 |
 
 `quality` also slows the outer wall to 60 mm/s and the top surface to 100 mm/s.
-`strength` runs the nozzle at 225 °C.
+`strength` runs the nozzle 5 °C over the loaded filament's own temperature
+(PLA Basic 220 → 225, PETG Basic 250 → 255), on either nozzle. Until
+2026-12-19 it was a fixed 225, which sent PETG Basic parts out 25 °C under
+Bambu's preset (an AMS sync in Studio may have masked it on the printer). A
+part's own `nozzle_temperature` in `overrides` or `filament_overrides` wins.
 
 - **Limits** (Bambu's `Bambu Lab P2S 0.2 nozzle.json`): layer 0.04–0.14 mm, line
   width 0.22 mm (first layer 0.25 mm), first layer 0.1 mm thick.
